@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(\"C:\\\\Users\\\\Edgar Rajau\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\python.exe\" -c \":*)",
+      "Bash(\"C:\\\\Users\\\\Edgar Rajau\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\python.exe\" -m pip install -q google-genai)",
+      "Bash(\"C:\\\\Users\\\\Edgar Rajau\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\python.exe\" -m pip install -q groq)",
+      "Bash(taskkill /F /IM python.exe)",
+      "Bash(powershell -Command \"Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force\")",
+      "Bash(\"C:\\\\Users\\\\Edgar Rajau\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\python.exe\" -m pip install fpdf2 --quiet)",
+      "Bash(\"C:\\\\Users\\\\Edgar Rajau\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\python.exe\" -c \"from fpdf import FPDF; print\\(''fpdf2 OK''\\)\")"
+    ]
+  }
+}

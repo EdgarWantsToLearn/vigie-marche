@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \":*)",
+      "Bash(node -e \":*)",
+      "Bash(node --version)",
+      "Bash(powershell -Command \":*)",
+      "Bash(powershell -Command \"Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip = [System.IO.Compression.ZipFile]::OpenRead\\(''Brainstorming.docx''\\); $entry = $zip.Entries | Where-Object { $_FullName -eq ''word/document.xml'' }; $reader = New-Object System.IO.StreamReader\\($entry.Open\\(\\)\\); $content = $reader.ReadToEnd\\(\\); $reader.Close\\(\\); $zip.Dispose\\(\\); $content\")",
+      "Bash(powershell -ExecutionPolicy Bypass -File read_docx.ps1)",
+      "Bash(pip install -r requirements.txt)",
+      "Bash(streamlit run app.py)"
+    ]
+  }
+}
