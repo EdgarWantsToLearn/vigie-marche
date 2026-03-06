@@ -15,7 +15,7 @@ MODEL = "llama-3.3-70b-versatile"
 
 def _hash_news(news_items: list[dict]) -> str:
     titles = "|".join(item.get("title", "") for item in news_items)
-    return hashlib.md5(titles.encode()).hexdigest()
+    return hashlib.sha256(titles.encode()).hexdigest()
 
 
 def _build_prompt(ticker: str, news_items: list[dict]) -> str:

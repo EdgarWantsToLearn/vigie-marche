@@ -4,9 +4,9 @@ Lancez avec : streamlit run app.py
 """
 
 import streamlit as st
-from data import fetcher, database, tickers as ticker_catalog
+from data import fetcher, database
 from analysis import technical, sentiment as sentiment_module
-from components import chart
+from components import chart, ticker_picker
 from components.export import df_to_csv_bytes
 import config
 
@@ -21,11 +21,6 @@ st.set_page_config(
 # --- Initialisation de la base de données ---
 database.init_db()
 
-# --- Session state ---
-if "selected_ticker" not in st.session_state:
-    st.session_state.selected_ticker = config.DEFAULT_TICKERS[0]
-
-
 # ============================================================
 # SIDEBAR
 # ============================================================
@@ -33,50 +28,13 @@ with st.sidebar:
     st.title("📈 Finance Dashboard")
     st.divider()
 
-    # --- Recherche par nom ou symbole (catalogue) ---
-    _catalog_pairs = [
-        (sym, f"{sym} — {name}")
-        for items in ticker_catalog.TICKERS.values()
-        for sym, name in items
-    ]
-    _catalog_pairs.sort(key=lambda x: x[1].lower())
-
-    search_sym = st.selectbox(
-        "Rechercher un titre",
-        options=[sym for sym, _ in _catalog_pairs],
-        format_func=lambda s: next((lbl for sym, lbl in _catalog_pairs if sym == s), s),
-        index=None,
-        placeholder="Tapez un nom ou un symbole…",
-        key="ticker_search_box",
+    ticker_picker.render_ticker_picker(
+        key="main",
+        default=config.DEFAULT_TICKERS[0],
+        show_region_tabs=True,
+        show_watchlist=True,
+        update_global_state=True,
     )
-    if search_sym:
-        st.session_state.selected_ticker = search_sym
-
-    # --- Ticker hors catalogue ---
-    manual_input = st.text_input(
-        "Ou saisir un ticker hors catalogue",
-        placeholder="Ex: SHOP.TO, 9984.T",
-        help="Suffixe .PA = Paris  |  .DE = Xetra  |  .AS = Amsterdam  |  .L = Londres",
-        value="",
-    ).strip().upper()
-    if manual_input:
-        st.session_state.selected_ticker = manual_input
-
-    st.divider()
-
-    # --- Parcourir par région / type ---
-    st.subheader("Parcourir")
-    tabs = st.tabs(list(ticker_catalog.TICKERS.keys()))
-
-    for tab, (region, items) in zip(tabs, ticker_catalog.TICKERS.items()):
-        with tab:
-            for i in range(0, len(items), 2):
-                pair = items[i:i+2]
-                cols = st.columns(2)
-                for col, (sym, name) in zip(cols, pair):
-                    if col.button(sym, key=f"btn_{sym}", help=name, use_container_width=True):
-                        st.session_state.selected_ticker = sym
-                        st.rerun()
 
     st.divider()
 
@@ -84,28 +42,6 @@ with st.sidebar:
     st.subheader("Paramètres")
     period   = st.selectbox("Période",    list(config.PERIODS.keys()),   index=4)
     interval = st.selectbox("Intervalle", list(config.INTERVALS.keys()), index=0)
-
-    st.divider()
-
-    # --- Watchlist ---
-    st.subheader("Ma Watchlist")
-    watchlist = database.get_watchlist()
-    if watchlist:
-        for item in watchlist:
-            col1, col2 = st.columns([3, 1])
-            if col1.button(item["ticker"], key=f"wl_{item['ticker']}", use_container_width=True):
-                st.session_state.selected_ticker = item["ticker"]
-                st.rerun()
-            if col2.button("✕", key=f"rm_{item['ticker']}"):
-                database.remove_from_watchlist(item["ticker"])
-                st.rerun()
-    else:
-        st.caption("Votre watchlist est vide.")
-
-    ticker_display = st.session_state.selected_ticker
-    if st.button(f"+ Ajouter {ticker_display} à la watchlist", use_container_width=True):
-        database.add_to_watchlist(ticker_display)
-        st.rerun()
 
     st.divider()
     st.caption("⚠️ Outil d'aide à l'analyse uniquement. Pas un conseil en investissement.")

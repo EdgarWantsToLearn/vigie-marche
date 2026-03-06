@@ -63,7 +63,7 @@ with col_right:
         height=140,
         key="comp_custom",
     )
-    custom_tickers = {t.strip().upper() for t in custom_raw.splitlines() if t.strip()}
+    custom_tickers = {s for t in custom_raw.splitlines() if (s := fetcher.sanitize_ticker(t))}
 
     period = st.selectbox("Période", list(config.PERIODS.keys()), index=4, key="comp_period")
 
@@ -99,7 +99,7 @@ with st.spinner(f"Chargement de {len(all_tickers)} ticker(s)..."):
     info_map: dict[str, dict]          = {}
     errors = []
 
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    with ThreadPoolExecutor(max_workers=config.MAX_THREAD_WORKERS) as executor:
         futures = {executor.submit(load_ticker, sym): sym for sym in all_tickers}
         for future in as_completed(futures):
             sym, df, info = future.result()
@@ -193,13 +193,13 @@ for sym in valid_tickers:
 df_table = pd.DataFrame(rows).sort_values("Rendement (%)", ascending=False).reset_index(drop=True)
 
 
-def _color_ret(val):
+def _color_ret(val) -> str:
     try:
         return "color: #26a69a" if float(val) >= 0 else "color: #ef5350"
     except Exception:
         return ""
 
-def _color_sig(val):
+def _color_sig(val: str) -> str:
     mapping = {"Achat": "color: #26a69a; font-weight:bold",
                "Vente": "color: #ef5350; font-weight:bold",
                "Neutre": "color: #f39c12"}
@@ -207,8 +207,8 @@ def _color_sig(val):
 
 styled = (
     df_table.style
-    .applymap(_color_ret, subset=["Rendement (%)"])
-    .applymap(_color_sig, subset=["Signal"])
+    .map(_color_ret, subset=["Rendement (%)"])
+    .map(_color_sig, subset=["Signal"])
     .format({"Rendement (%)": "{:+.2f}%", "Volatilité ann.": "{:.1f}%"}, na_rep="—")
 )
 st.dataframe(styled, use_container_width=True, hide_index=True)

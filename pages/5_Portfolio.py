@@ -10,7 +10,8 @@ import plotly.graph_objects as go
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
 
-from data import fetcher, database, tickers as ticker_catalog
+from data import fetcher, database
+from components import ticker_picker
 import config
 
 st.set_page_config(page_title="Portfolio", page_icon="💼", layout="wide")
@@ -23,45 +24,20 @@ st.caption("Suivez vos positions, leur valeur actuelle et votre P&L en temps ré
 # ─────────────────────────────────────────────
 # Formulaire d'ajout
 # ─────────────────────────────────────────────
-_pf_pairs = [(sym, f"{sym} — {name}") for items in ticker_catalog.TICKERS.values() for sym, name in items]
-_pf_pairs.sort(key=lambda x: x[1].lower())
-
 with st.expander("➕ Ajouter une position", expanded=not bool(database.get_portfolio())):
 
-    # ── Sélection du ticker HORS FORM (pour affichage prix en temps réel) ──
-    fa_col, fb_col = st.columns([3, 2])
-    _pf_sel = fa_col.selectbox(
-        "Rechercher un titre",
-        options=[s for s, _ in _pf_pairs],
-        format_func=lambda s: next((lbl for sym, lbl in _pf_pairs if sym == s), s),
-        index=None,
-        placeholder="Tapez un nom ou un symbole…",
-        key="pf_ticker_sel",
+    # ── Sélection du ticker + métriques temps réel ────────────────
+    _pf_ticker = ticker_picker.render_ticker_picker(
+        key="pf",
+        show_live_metrics=True,
     )
-    _pf_manual = fb_col.text_input(
-        "Ou saisir hors catalogue", placeholder="SHOP.TO, 9984.T…", key="pf_ticker_manual"
-    ).strip().upper()
-    _pf_ticker = _pf_manual if _pf_manual else (_pf_sel or "")
 
-    # ── Indicateur de prix en temps réel ──────────────────────────
+    # Prix courant pour pré-remplir le formulaire (cache partagé avec le composant)
     _cur_price = 100.0
     if _pf_ticker:
         _df_live = fetcher.get_ohlcv(_pf_ticker, period="5d", interval="1d")
-        _info_live = fetcher.get_ticker_info(_pf_ticker)
         if not _df_live.empty:
             _cur_price = float(_df_live["Close"].iloc[-1])
-            _prev      = float(_df_live["Close"].iloc[-2]) if len(_df_live) > 1 else _cur_price
-            _chg_pct   = (_cur_price / _prev - 1) * 100
-            _currency  = _info_live.get("currency", "")
-            _name      = _info_live.get("name", _pf_ticker)
-
-            pi1, pi2, pi3, pi4 = st.columns(4)
-            pi1.metric("Titre",          _name[:28])
-            pi2.metric("Prix actuel",    f"{_cur_price:.2f} {_currency}", f"{_chg_pct:+.2f}%")
-            pi3.metric("52S Haut",       f"{_info_live.get('52w_high', 'N/A')}")
-            pi4.metric("52S Bas",        f"{_info_live.get('52w_low',  'N/A')}")
-        else:
-            st.warning(f"Ticker introuvable : **{_pf_ticker}**")
 
     st.divider()
 
@@ -108,13 +84,13 @@ with st.spinner("Mise à jour des cours…"):
     prices: dict[str, float | None] = {}
     infos:  dict[str, dict]          = {}
 
-    def _fetch(sym: str):
+    def _fetch(sym: str) -> tuple[str, float | None, dict]:
         df   = fetcher.get_ohlcv(sym, period="5d", interval="1d")
         info = fetcher.get_ticker_info(sym)
         last = float(df["Close"].iloc[-1]) if not df.empty else None
         return sym, last, info
 
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    with ThreadPoolExecutor(max_workers=config.MAX_THREAD_WORKERS) as executor:
         for sym, last, info in executor.map(_fetch, tickers_uniques):
             prices[sym] = last
             infos[sym]  = info
@@ -198,7 +174,7 @@ display_with_total = pd.concat([display, _total_row], ignore_index=True)
 _total_idx = len(display_with_total) - 1
 
 
-def _c_pnl(val):
+def _c_pnl(val) -> str:
     if val is None or (isinstance(val, float) and pd.isna(val)):
         return ""
     try:
@@ -207,7 +183,7 @@ def _c_pnl(val):
         return ""
 
 
-def _style_total_row(row):
+def _style_total_row(row: pd.Series) -> list[str]:
     """Met la ligne TOTAL en gras avec un fond légèrement distinct."""
     if row.name == _total_idx:
         return ["font-weight:bold; background-color:#1e293b; border-top:2px solid #475569"] * len(row)
@@ -217,7 +193,7 @@ def _style_total_row(row):
 styled = (
     display_with_total.style
     .apply(_style_total_row, axis=1)
-    .applymap(_c_pnl, subset=["P&L (USD)", "P&L (%)"])
+    .map(_c_pnl, subset=["P&L (USD)", "P&L (%)"])
     .format({
         "Qté":              "{:.3f}",
         "Prix achat (USD)": "${:.2f}",
@@ -251,14 +227,14 @@ st.divider()
 tab1, tab2 = st.tabs(["Répartition du portefeuille", "P&L par position"])
 
 with tab1:
-    valid = df_pf[df_pf["Valeur act."].notna()].copy()
+    valid = df_pf[df_pf["Valeur act.(USD)"].notna()].copy()
     if not valid.empty:
         # Agréger par ticker (plusieurs lignes possible si DCA)
-        agg = valid.groupby("Ticker")["Valeur act."].sum().reset_index()
+        agg = valid.groupby("Ticker")["Valeur act.(USD)"].sum().reset_index()
         fig_pie = px.pie(
             agg,
             names="Ticker",
-            values="Valeur act.",
+            values="Valeur act.(USD)",
             title="Répartition par ticker (valeur actuelle)",
             template="plotly_dark",
             hole=0.4,
@@ -275,7 +251,7 @@ with tab2:
         # Agréger si plusieurs lignes par ticker
         agg_pnl = (
             pnl_valid.groupby("Ticker")
-            .agg(pnl_abs=("P&L", "sum"), investi=("Investi", "sum"))
+            .agg(pnl_abs=("P&L (USD)", "sum"), investi=("Investi (USD)", "sum"))
             .assign(pnl_pct=lambda x: x["pnl_abs"] / x["investi"] * 100)
             .reset_index()
             .sort_values("pnl_pct")

@@ -68,7 +68,7 @@ def get_signal(df: pd.DataFrame) -> dict:
     sma20 = last.get("SMA_20")
     sma50 = last.get("SMA_50")
     close = last.get("Close")
-    if sma20 and sma50:
+    if sma20 is not None and sma50 is not None:
         if sma20 > sma50:
             signals.append(("buy", "SMA20 au-dessus de SMA50 (tendance haussière)"))
         else:
@@ -77,7 +77,7 @@ def get_signal(df: pd.DataFrame) -> dict:
     # Signal Bollinger
     bb_upper = last.get("BB_upper")
     bb_lower = last.get("BB_lower")
-    if bb_upper and bb_lower and close:
+    if bb_upper is not None and bb_lower is not None and close is not None:
         if close > bb_upper:
             signals.append(("sell", "Prix au-dessus de la bande supérieure de Bollinger"))
         elif close < bb_lower:

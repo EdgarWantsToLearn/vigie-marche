@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
-from data import fetcher, tickers as ticker_catalog
+from data import fetcher
+from components import ticker_picker
 import config
 
 st.set_page_config(page_title="Pricer", page_icon="🧮", layout="wide")
@@ -19,91 +20,16 @@ st.caption(
 )
 
 # ─────────────────────────────────────────────
-# Black-Scholes (implémentation pure stdlib)
+# Black-Scholes — fonctions extraites dans analysis/options.py
 # ─────────────────────────────────────────────
+from analysis.options import _ncdf, _npdf, bs_price, implied_vol
 
-def _ncdf(x: float) -> float:
-    """Cumulative distribution function de la loi normale standard."""
-    return 0.5 * math.erfc(-x / math.sqrt(2))
-
-def _npdf(x: float) -> float:
-    """Probability density function de la loi normale standard."""
-    return math.exp(-0.5 * x * x) / math.sqrt(2 * math.pi)
-
-def bs_price(S: float, K: float, T: float, r: float, sigma: float, kind: str = "call"):
-    """
-    Prix Black-Scholes et Greeks pour un call ou put européen.
-    Retourne : (price, delta, gamma, theta, vega, rho)
-    """
-    if T <= 0 or sigma <= 0:
-        intrinsic = max(S - K, 0) if kind == "call" else max(K - S, 0)
-        return intrinsic, (1.0 if intrinsic > 0 else 0.0), 0.0, 0.0, 0.0, 0.0
-
-    sqrtT = math.sqrt(T)
-    d1 = (math.log(S / K) + (r + 0.5 * sigma ** 2) * T) / (sigma * sqrtT)
-    d2 = d1 - sigma * sqrtT
-    disc = math.exp(-r * T)
-
-    if kind == "call":
-        price = S * _ncdf(d1) - K * disc * _ncdf(d2)
-        delta = _ncdf(d1)
-        rho   = K * T * disc * _ncdf(d2) / 100
-    else:
-        price = K * disc * _ncdf(-d2) - S * _ncdf(-d1)
-        delta = _ncdf(d1) - 1
-        rho   = -K * T * disc * _ncdf(-d2) / 100
-
-    gamma = _npdf(d1) / (S * sigma * sqrtT)
-    theta = (
-        -(S * _npdf(d1) * sigma) / (2 * sqrtT)
-        - r * K * disc * (_ncdf(d2) if kind == "call" else _ncdf(-d2))
-    ) / 365
-    vega = S * _npdf(d1) * sqrtT / 100
-
-    return price, delta, gamma, theta, vega, rho
-
-
-# ─────────────────────────────────────────────
-# Catalogue partagé
-# ─────────────────────────────────────────────
+# Catalogue partagé pour Tab 3 (arbitrage — deux sélecteurs côte à côte)
+from data import tickers as ticker_catalog
 _pairs = [(sym, f"{sym} — {name}") for items in ticker_catalog.TICKERS.values() for sym, name in items]
 _pairs.sort(key=lambda x: x[1].lower())
 _opts  = [s for s, _ in _pairs]
 _fmt   = lambda s: next((lbl for sym, lbl in _pairs if sym == s), s)
-
-# ─────────────────────────────────────────────
-# Volatilité implicite — Newton-Raphson
-# ─────────────────────────────────────────────
-
-def implied_vol(
-    market_price: float, S: float, K: float, T: float, r: float,
-    kind: str = "call", tol: float = 1e-6, max_iter: int = 300
-) -> float | None:
-    """
-    Calcule la volatilité implicite par Newton-Raphson.
-    - On cherche σ tel que BS(S, K, T, r, σ, kind) = market_price.
-    - Dérivée utilisée : vega = dBS/dσ = S × ϕ(d1) × √T
-    - Retourne None si pas de solution (prix hors bornes d'arbitrage).
-    """
-    # Borne inférieure d'arbitrage
-    disc = math.exp(-r * T)
-    lower = max(0.0, S - K * disc) if kind == "call" else max(0.0, K * disc - S)
-    upper = S if kind == "call" else K * disc
-    if market_price <= lower or market_price >= upper:
-        return None
-
-    sigma = 0.25  # estimation initiale : 25 %
-    for _ in range(max_iter):
-        price, _, _, _, vega_scaled, _ = bs_price(S, K, T, r, sigma, kind)
-        vega_actual = vega_scaled * 100          # dBS/dσ (σ en fraction, ex: 0.25)
-        diff = price - market_price
-        if abs(diff) < tol:
-            return sigma
-        if abs(vega_actual) < 1e-15:
-            break
-        sigma -= diff / vega_actual
-        sigma  = max(1e-7, min(sigma, 5.0))      # borne [~0%, 500%]
-    return sigma if sigma > 0 else None
 
 
 tab1, tab2, tab3 = st.tabs(["🧮 Black-Scholes", "📉 Volatilité implicite", "⚖️ Arbitrage / Spread"])
@@ -118,11 +44,10 @@ with tab1:
 
     with col_in:
         st.markdown("**Sous-jacent**")
-        _bs_sym = st.selectbox(
-            "Charger le prix spot automatiquement",
-            options=_opts, format_func=_fmt,
-            index=None, placeholder="Tapez un nom ou un symbole…",
-            key="bs_ticker",
+        _bs_sym = ticker_picker.render_ticker_picker(
+            key="bs",
+            label="Charger le prix spot automatiquement",
+            show_manual_input=False,
         )
         _spot_default = 100.0
         if _bs_sym:
@@ -227,11 +152,10 @@ with tab2:
     with iv_col_in:
         st.markdown("**Paramètres de l'option**")
 
-        _iv_sym = st.selectbox(
-            "Charger le spot automatiquement",
-            options=_opts, format_func=_fmt,
-            index=None, placeholder="Tapez un nom ou un symbole…",
-            key="iv_ticker",
+        _iv_sym = ticker_picker.render_ticker_picker(
+            key="iv",
+            label="Charger le spot automatiquement",
+            show_manual_input=False,
         )
         _iv_spot = 100.0
         if _iv_sym:

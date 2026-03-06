@@ -7,9 +7,10 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import pandas as pd
 
-from data import fetcher, tickers as ticker_catalog
+from data import fetcher
 from analysis.backtest import run_backtest, STRATEGIES
 from components.export import df_to_csv_bytes, backtest_to_pdf
+from components import ticker_picker
 import config
 
 st.set_page_config(page_title="Backtesting", page_icon="⏪", layout="wide")
@@ -23,21 +24,11 @@ st.caption("Simulez des stratégies de trading sur l'historique des prix et mesu
 with st.sidebar:
     st.header("Paramètres")
 
-    _bt_pairs = [(sym, f"{sym} — {name}") for items in ticker_catalog.TICKERS.values() for sym, name in items]
-    _bt_pairs.sort(key=lambda x: x[1].lower())
-    _bt_default = st.session_state.get("selected_ticker", config.DEFAULT_TICKERS[0])
-    _bt_idx = next((i for i, (s, _) in enumerate(_bt_pairs) if s == _bt_default), None)
-
-    _bt_sym = st.selectbox(
-        "Ticker",
-        options=[s for s, _ in _bt_pairs],
-        format_func=lambda s: next((lbl for sym, lbl in _bt_pairs if sym == s), s),
-        index=_bt_idx,
-        placeholder="Tapez un nom ou un symbole…",
-        key="bt_ticker_search",
-    )
-    manual_bt = st.text_input("Ou saisir hors catalogue", placeholder="SHOP.TO, 9984.T…", value="").strip().upper()
-    ticker = manual_bt if manual_bt else (_bt_sym or config.DEFAULT_TICKERS[0])
+    ticker = ticker_picker.render_ticker_picker(
+        key="bt",
+        label="Ticker",
+        default=st.session_state.get("selected_ticker", config.DEFAULT_TICKERS[0]),
+    ) or config.DEFAULT_TICKERS[0]
 
     period = st.selectbox("Période d'historique", list(config.PERIODS.keys()), index=5)
 
@@ -169,7 +160,7 @@ if run_btn:
         if len(buy_dates):
             fig2.add_trace(go.Scatter(
                 x=buy_dates,
-                y=df.loc[buy_dates, "Low"] * 0.99,
+                y=df.loc[buy_dates, "Low"] * config.BUY_MARKER_OFFSET,
                 mode="markers",
                 marker=dict(symbol="triangle-up", color="#00e676", size=12),
                 name="Achat",
@@ -177,7 +168,7 @@ if run_btn:
         if len(sell_dates):
             fig2.add_trace(go.Scatter(
                 x=sell_dates,
-                y=df.loc[sell_dates, "High"] * 1.01,
+                y=df.loc[sell_dates, "High"] * config.SELL_MARKER_OFFSET,
                 mode="markers",
                 marker=dict(symbol="triangle-down", color="#ff1744", size=12),
                 name="Vente",

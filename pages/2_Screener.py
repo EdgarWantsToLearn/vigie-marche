@@ -59,7 +59,7 @@ with col_right:
         placeholder="AAPL\nMC.PA\nNVDA",
         height=180,
     )
-    custom_tickers = {t.strip().upper() for t in custom_raw.splitlines() if t.strip()}
+    custom_tickers = {s for t in custom_raw.splitlines() if (s := fetcher.sanitize_ticker(t))}
 
 # Reconstruire la sélection depuis session_state (persiste entre les onglets et les reruns)
 selected = {
@@ -122,7 +122,7 @@ errors  = []
 with st.spinner(f"Scan de {len(all_tickers)} ticker(s) en cours..."):
     progress = st.progress(0)
     done = 0
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    with ThreadPoolExecutor(max_workers=config.MAX_THREAD_WORKERS) as executor:
         futures = {executor.submit(scan_ticker, sym): sym for sym in all_tickers}
         for future in as_completed(futures):
             result = future.result()
@@ -156,13 +156,13 @@ df_result = df_result.sort_values(["_order", "Variation %"], ascending=[True, Fa
 df_result = df_result.reset_index(drop=True)
 
 # Coloration
-def color_signal(val):
+def color_signal(val: str) -> str:
     colors = {"Achat": "color: #26a69a; font-weight:bold",
               "Vente": "color: #ef5350; font-weight:bold",
               "Neutre": "color: #f39c12"}
     return colors.get(val, "")
 
-def color_variation(val):
+def color_variation(val) -> str:
     try:
         return "color: #26a69a" if float(val) >= 0 else "color: #ef5350"
     except Exception:
@@ -170,8 +170,8 @@ def color_variation(val):
 
 styled = (
     df_result.style
-    .applymap(color_signal, subset=["Signal"])
-    .applymap(color_variation, subset=["Variation %"])
+    .map(color_signal, subset=["Signal"])
+    .map(color_variation, subset=["Variation %"])
     .format({"Prix (USD)": "${:.2f}", "Variation %": "{:+.2f}%"}, na_rep="—")
 )
 

@@ -47,7 +47,7 @@ with tab1:
     if trades:
         st.markdown("#### Trades analysés (⚡ Best Execution)")
 
-        def _c_slip(v):
+        def _c_slip(v) -> str:
             try:
                 return "color: #26a69a; font-weight:bold" if float(v) < 0 else "color: #ef5350; font-weight:bold"
             except Exception:
@@ -60,7 +60,7 @@ with tab1:
                             "VWAP", "Slippage (bps)", "Notes"]
         styled_be = (
             disp_be.style
-            .applymap(_c_slip, subset=["Slippage (bps)"])
+            .map(_c_slip, subset=["Slippage (bps)"])
             .format({"Prix exec.": "{:.4f}", "VWAP": "{:.4f}",
                      "Slippage (bps)": "{:+.1f}", "Qté": "{:.3f}"}, na_rep="—")
         )

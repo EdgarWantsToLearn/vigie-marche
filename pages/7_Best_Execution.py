@@ -8,7 +8,9 @@ import pandas as pd
 import plotly.graph_objects as go
 from datetime import date, timedelta
 
-from data import fetcher, database, tickers as ticker_catalog
+from data import fetcher, database
+from components import ticker_picker
+import config
 
 st.set_page_config(page_title="Best Execution", page_icon="⚡", layout="wide")
 
@@ -25,41 +27,17 @@ st.caption(
 # ─────────────────────────────────────────────
 st.subheader("1. Saisir un trade à analyser")
 
-_be_pairs = [(sym, f"{sym} — {name}") for items in ticker_catalog.TICKERS.values() for sym, name in items]
-_be_pairs.sort(key=lambda x: x[1].lower())
-
-fa_col, fb_col = st.columns([3, 2])
-_be_sym = fa_col.selectbox(
-    "Rechercher un titre",
-    options=[s for s, _ in _be_pairs],
-    format_func=lambda s: next((lbl for sym, lbl in _be_pairs if sym == s), s),
-    index=None, placeholder="Tapez un nom ou un symbole…",
-    key="be_ticker_sel",
+be_ticker = ticker_picker.render_ticker_picker(
+    key="be",
+    show_live_metrics=True,
 )
-_be_manual = fb_col.text_input(
-    "Ou saisir hors catalogue", placeholder="SHOP.TO, 9984.T…", key="be_ticker_manual"
-).strip().upper()
-be_ticker = _be_manual if _be_manual else (_be_sym or "")
 
-# ── Prix actuel en temps réel ──────────────────────────────────
+# Prix courant pour pré-remplir le formulaire (cache partagé avec le composant)
 _cur_price = 100.0
 if be_ticker:
-    _df_live  = fetcher.get_ohlcv(be_ticker, period="5d", interval="1d")
-    _info_live = fetcher.get_ticker_info(be_ticker)
+    _df_live = fetcher.get_ohlcv(be_ticker, period="5d", interval="1d")
     if not _df_live.empty:
         _cur_price = float(_df_live["Close"].iloc[-1])
-        _prev      = float(_df_live["Close"].iloc[-2]) if len(_df_live) > 1 else _cur_price
-        _chg_pct   = (_cur_price / _prev - 1) * 100
-        _currency  = _info_live.get("currency", "")
-        _name      = _info_live.get("name", be_ticker)
-
-        pi1, pi2, pi3, pi4 = st.columns(4)
-        pi1.metric("Titre",       _name[:28])
-        pi2.metric("Prix actuel", f"{_cur_price:.2f} {_currency}", f"{_chg_pct:+.2f}%")
-        pi3.metric("52S Haut",    f"{_info_live.get('52w_high', 'N/A')}")
-        pi4.metric("52S Bas",     f"{_info_live.get('52w_low',  'N/A')}")
-    else:
-        st.warning(f"Ticker introuvable : **{be_ticker}**")
 
 st.divider()
 
@@ -122,7 +100,7 @@ if submitted:
             f"Pas de données pour le **{be_date.strftime('%d/%m/%Y')}** "
             "(week-end / jour férié ?). Utilisation des données les plus récentes."
         )
-        df_day = df_intra.tail(200)
+        df_day = df_intra.tail(config.INTRADAY_FALLBACK_ROWS)
 
     # ── Calcul VWAP ──────────────────────────────────────────────
     typ_price = (df_day["High"] + df_day["Low"] + df_day["Close"]) / 3
@@ -250,7 +228,7 @@ trades = database.get_trades()
 if trades:
     df_t = pd.DataFrame(trades)
 
-    def _c_slip(v):
+    def _c_slip(v) -> str:
         try:
             return "color: #26a69a; font-weight:bold" if float(v) < 0 else "color: #ef5350; font-weight:bold"
         except Exception:
@@ -263,7 +241,7 @@ if trades:
     })
     styled_t = (
         disp.style
-        .applymap(_c_slip, subset=["Slippage (bps)"])
+        .map(_c_slip, subset=["Slippage (bps)"])
         .format({"Prix exec.": "{:.4f}", "VWAP": "{:.4f}",
                  "Slippage (bps)": "{:+.1f}", "Qté": "{:.3f}"}, na_rep="—")
     )

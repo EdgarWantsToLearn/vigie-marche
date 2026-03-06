@@ -138,7 +138,7 @@ errors_ma:  list[dict] = []
 with st.spinner(f"Surveillance de {len(all_ma)} titre(s)…"):
     progress = st.progress(0)
     done = 0
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    with ThreadPoolExecutor(max_workers=config.MAX_THREAD_WORKERS) as executor:
         futures = {executor.submit(_scan, sym): sym for sym in all_ma}
         for future in as_completed(futures):
             r = future.result()
@@ -187,16 +187,16 @@ df_ma = (
     .reset_index(drop=True)
 )
 
-def _c_ret(v):
+def _c_ret(v) -> str:
     try:
         return "color: #26a69a" if float(v) >= 0 else "color: #ef5350"
     except Exception:
         return ""
 
-def _c_alert(v):
+def _c_alert(v: str) -> str:
     return "background-color: rgba(239,83,80,0.2); font-weight:bold" if v != "—" else ""
 
-def _c_vol(v):
+def _c_vol(v) -> str:
     try:
         f = float(v)
         if f >= vol_threshold:        return "color: #ef5350; font-weight:bold"
@@ -207,9 +207,9 @@ def _c_vol(v):
 
 styled_ma = (
     df_ma.style
-    .applymap(_c_ret,   subset=["Rendement (%)"])
-    .applymap(_c_alert, subset=["Alerte"])
-    .applymap(_c_vol,   subset=["Vol. ratio"])
+    .map(_c_ret,   subset=["Rendement (%)"])
+    .map(_c_alert, subset=["Alerte"])
+    .map(_c_vol,   subset=["Vol. ratio"])
     .format({
         "Prix (USD)":    "${:.2f}",
         "Rendement (%)": "{:+.2f}%",

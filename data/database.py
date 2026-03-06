@@ -1,6 +1,13 @@
 """
 Couche de persistance SQLite.
 Stocke : tickers favoris, cache des analyses IA, alertes configurées, portfolio.
+
+THREAD-SAFETY : Ce module n'est pas thread-safe. Chaque appel ouvre et ferme sa
+propre connexion SQLite (check_same_thread=False n'est pas activé), ce qui évite
+le partage de connexion entre threads, mais les écritures concurrentes peuvent
+provoquer des erreurs "database is locked". Toutes les fonctions de ce module
+doivent être appelées depuis le thread principal Streamlit uniquement — jamais
+depuis un worker ThreadPoolExecutor.
 """
 
 import sqlite3
@@ -9,7 +16,8 @@ import config
 
 
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect("finance.db")
+    db_path = config.DATABASE_URL.removeprefix("sqlite:///")
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
 
