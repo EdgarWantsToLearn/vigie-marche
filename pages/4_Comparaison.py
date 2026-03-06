@@ -24,22 +24,19 @@ st.caption("Comparez la performance normalisée, la volatilité et les signaux d
 # ─────────────────────────────────────────────
 st.subheader("1. Choisir les tickers à comparer")
 
-# Callbacks tout sélectionner / désélectionner
+# Options par région
+_all_opts = {
+    region: [(sym, f"{sym} — {name}") for sym, name in items]
+    for region, items in ticker_catalog.TICKERS.items()
+}
+
 def _cp_all():
-    for items in ticker_catalog.TICKERS.values():
-        for sym, _ in items:
-            st.session_state[f"cp_{sym}"] = True
+    for region, opts in _all_opts.items():
+        st.session_state[f"cp_ms_{region}"] = [sym for sym, _ in opts]
 
 def _cp_none():
-    for items in ticker_catalog.TICKERS.values():
-        for sym, _ in items:
-            st.session_state[f"cp_{sym}"] = False
-
-# Initialisation (première visite seulement)
-for items in ticker_catalog.TICKERS.values():
-    for sym, _ in items:
-        if f"cp_{sym}" not in st.session_state:
-            st.session_state[f"cp_{sym}"] = False
+    for region in _all_opts:
+        st.session_state[f"cp_ms_{region}"] = []
 
 col_left, col_right = st.columns([2, 1])
 
@@ -48,12 +45,16 @@ with col_left:
     b1.button("☑ Tout",  on_click=_cp_all,  key="cp_btn_all",  use_container_width=True)
     b2.button("☐ Aucun", on_click=_cp_none, key="cp_btn_none", use_container_width=True)
 
-    region_tabs = st.tabs(list(ticker_catalog.TICKERS.keys()))
-    for tab, (region, items) in zip(region_tabs, ticker_catalog.TICKERS.items()):
+    region_tabs = st.tabs(list(_all_opts.keys()))
+    for tab, (region, opts) in zip(region_tabs, _all_opts.items()):
         with tab:
-            cols = st.columns(5)
-            for i, (sym, name) in enumerate(items):
-                cols[i % 5].checkbox(sym, key=f"cp_{sym}", help=name)
+            st.multiselect(
+                "Tickers",
+                options=[sym for sym, _ in opts],
+                format_func=lambda s, o=opts: next((lbl for sym, lbl in o if sym == s), s),
+                key=f"cp_ms_{region}",
+                label_visibility="collapsed",
+            )
 
 with col_right:
     st.markdown("**Tickers personnalisés**")
@@ -67,12 +68,9 @@ with col_right:
 
     period = st.selectbox("Période", list(config.PERIODS.keys()), index=4, key="comp_period")
 
-selected = {
-    sym
-    for items in ticker_catalog.TICKERS.values()
-    for sym, _ in items
-    if st.session_state.get(f"cp_{sym}", False)
-}
+selected = set()
+for region in _all_opts:
+    selected.update(st.session_state.get(f"cp_ms_{region}", []))
 
 all_tickers = sorted(selected | custom_tickers)
 

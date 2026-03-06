@@ -41,7 +41,9 @@ def render_ticker_picker(
         update_global_state: Écrit aussi le résultat dans
                              st.session_state["selected_ticker"].
     """
-    _btn_key = f"_tpicker_{key}"   # Clé session_state pour les boutons (région + watchlist)
+    _btn_key         = f"_tpicker_{key}"   # Clé session_state pour les boutons (région + watchlist)
+    _force_key       = f"{key}_force_sym"  # Ticker forcé par un bouton → pilote l'index du selectbox
+    _clear_manual_key = f"{key}_clear_manual"  # Flag : vider le champ texte au prochain rendu
 
     # ── Catalogue ───────────────────────────────────────────────────────────
     _pairs = [
@@ -52,11 +54,22 @@ def render_ticker_picker(
     _pairs.sort(key=lambda x: x[1].lower())
     _opts = [s for s, _ in _pairs]
 
-    # Index de pré-sélection dans le selectbox (None = aucune pré-sélection)
-    _default = default or st.session_state.get(_btn_key)
-    _idx = next((i for i, (s, _) in enumerate(_pairs) if s == _default), None)
+    # Index de pré-sélection : priorité au ticker forcé par un bouton, puis au défaut
+    _forced = st.session_state.get(_force_key)
+    _effective_default = _forced if _forced else (default or st.session_state.get(_btn_key))
+    _idx = next((i for i, (s, _) in enumerate(_pairs) if s == _effective_default), None)
 
     # ── Selectbox catalogue ─────────────────────────────────────────────────
+    _forced = st.session_state.get(_force_key)
+    _effective_default = _forced if _forced else (default or st.session_state.get(_btn_key))
+    _idx = next((i for i, (s, _) in enumerate(_pairs) if s == _effective_default), None)
+
+    # Callback pour quand l'utilisateur utilise le selectbox
+    def _on_selectbox_change():
+        st.session_state[_btn_key] = ""
+        st.session_state[_force_key] = ""
+        st.session_state[_clear_manual_key] = True
+
     search_sym = st.selectbox(
         label,
         options=_opts,
@@ -64,18 +77,30 @@ def render_ticker_picker(
         index=_idx,
         placeholder="Tapez un nom ou un symbole…",
         key=f"{key}_selectbox",
+        on_change=_on_selectbox_change
     )
 
     # ── Saisie manuelle ─────────────────────────────────────────────────────
     manual = ""
     if show_manual_input:
+        # Si un bouton vient d'être cliqué, on passe value="" pour vider le champ
+        _man_val = "" if st.session_state.get(_clear_manual_key) else st.session_state.get(f"{key}_manual", "")
+        
+        def _on_manual_change():
+            st.session_state[_btn_key] = ""
+            st.session_state[_force_key] = ""
+            
         manual = fetcher.sanitize_ticker(st.text_input(
             "Ou saisir un ticker hors catalogue",
             placeholder="Ex: SHOP.TO, 9984.T",
             help="Suffixe .PA = Paris  |  .DE = Xetra  |  .AS = Amsterdam  |  .L = Londres",
-            value="",
+            value=_man_val,
             key=f"{key}_manual",
+            on_change=_on_manual_change
         ))
+        # Reset du flag après l'affichage du widget
+        if st.session_state.get(_clear_manual_key):
+            st.session_state[_clear_manual_key] = False
 
     # ── Grille de boutons par région ────────────────────────────────────────
     if show_region_tabs:
@@ -90,6 +115,8 @@ def render_ticker_picker(
                     for col, (sym, name) in zip(cols, pair):
                         if col.button(sym, key=f"{key}_btn_{sym}", help=name, use_container_width=True):
                             st.session_state[_btn_key] = sym
+                            st.session_state[_force_key] = sym
+                            st.session_state[_clear_manual_key] = True
                             st.rerun()
 
     # ── Watchlist ───────────────────────────────────────────────────────────
@@ -102,6 +129,8 @@ def render_ticker_picker(
                 wl_c1, wl_c2 = st.columns([3, 1])
                 if wl_c1.button(item["ticker"], key=f"{key}_wl_{item['ticker']}", use_container_width=True):
                     st.session_state[_btn_key] = item["ticker"]
+                    st.session_state[_force_key] = item["ticker"]
+                    st.session_state[_clear_manual_key] = True
                     st.rerun()
                 if wl_c2.button("✕", key=f"{key}_wl_rm_{item['ticker']}"):
                     database.remove_from_watchlist(item["ticker"])
@@ -112,8 +141,8 @@ def render_ticker_picker(
     # ── Résolution du ticker final ──────────────────────────────────────────
     result: str = (
         manual
-        or search_sym
         or st.session_state.get(_btn_key, "")
+        or search_sym
         or default
         or ""
     )

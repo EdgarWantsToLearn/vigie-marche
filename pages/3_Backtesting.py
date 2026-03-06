@@ -88,14 +88,16 @@ if run_btn:
     # ─────────────────────────────────────────────
     st.subheader(f"Résultats — {ticker} · {strategy_name}")
 
-    c1, c2, c3, c4, c5, c6 = st.columns(6)
     ret_color = "normal" if metrics["total_return_pct"] >= 0 else "inverse"
-    c1.metric("Rendement total",   f"{metrics['total_return_pct']:+.2f} %",   delta_color=ret_color)
-    c2.metric("vs Buy & Hold",     f"{metrics['bh_return_pct']:+.2f} %")
-    c3.metric("Drawdown max",      f"{metrics['max_drawdown']:.2f} %")
-    c4.metric("Sharpe ratio",      f"{metrics['sharpe_ratio']:.2f}")
-    c5.metric("Nbre de trades",    metrics["nb_trades"])
-    c6.metric("Win rate",          f"{metrics['win_rate']:.1f} %")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Rendement total", f"{metrics['total_return_pct']:+.2f} %", delta_color=ret_color)
+    c2.metric("vs Buy & Hold",   f"{metrics['bh_return_pct']:+.2f} %")
+    c3.metric("Drawdown max",    f"{metrics['max_drawdown']:.2f} %")
+
+    c4, c5, c6 = st.columns(3)
+    c4.metric("Sharpe ratio",    f"{metrics['sharpe_ratio']:.2f}")
+    c5.metric("Nbre de trades",  metrics["nb_trades"])
+    c6.metric("Win rate",        f"{metrics['win_rate']:.1f} %")
 
     st.divider()
 

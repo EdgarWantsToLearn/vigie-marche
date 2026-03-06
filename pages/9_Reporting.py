@@ -131,7 +131,7 @@ with tab2:
         m1.metric("Trades analysés",   len(df_stats))
         m2.metric("Slippage moyen",     f"{avg_slip:+.1f} bps",
                   delta_color="normal" if avg_slip < 0 else "inverse")
-        m3.metric("Bonnes exécutions",  f"{good_exec} ({win_rate:.0f}%)")
+        m3.metric("Bonnes exec.",        f"{good_exec} ({win_rate:.0f}%)")
         m4.metric("Mauvaises exec.",    str(bad_exec))
 
         st.divider()

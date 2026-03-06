@@ -21,22 +21,19 @@ st.caption("Scannez plusieurs actions en une fois et repérez les opportunités.
 # ── Sélection des tickers ─────────────────────────────────────
 st.subheader("1. Choisir les tickers à scanner")
 
-# Callbacks tout sélectionner / désélectionner
+# Options par région
+_all_opts = {
+    region: [(sym, f"{sym} — {name}") for sym, name in items]
+    for region, items in ticker_catalog.TICKERS.items()
+}
+
 def _sc_all():
-    for items in ticker_catalog.TICKERS.values():
-        for sym, _ in items:
-            st.session_state[f"sc_{sym}"] = True
+    for region, opts in _all_opts.items():
+        st.session_state[f"sc_ms_{region}"] = [sym for sym, _ in opts]
 
 def _sc_none():
-    for items in ticker_catalog.TICKERS.values():
-        for sym, _ in items:
-            st.session_state[f"sc_{sym}"] = False
-
-# Initialisation (première visite seulement)
-for items in ticker_catalog.TICKERS.values():
-    for sym, _ in items:
-        if f"sc_{sym}" not in st.session_state:
-            st.session_state[f"sc_{sym}"] = False
+    for region in _all_opts:
+        st.session_state[f"sc_ms_{region}"] = []
 
 col_left, col_right = st.columns([2, 1])
 
@@ -45,12 +42,16 @@ with col_left:
     b1.button("☑ Tout",  on_click=_sc_all,  key="sc_btn_all",  use_container_width=True)
     b2.button("☐ Aucun", on_click=_sc_none, key="sc_btn_none", use_container_width=True)
 
-    region_tabs = st.tabs(list(ticker_catalog.TICKERS.keys()))
-    for tab, (region, items) in zip(region_tabs, ticker_catalog.TICKERS.items()):
+    region_tabs = st.tabs(list(_all_opts.keys()))
+    for tab, (region, opts) in zip(region_tabs, _all_opts.items()):
         with tab:
-            cols = st.columns(5)
-            for i, (sym, name) in enumerate(items):
-                cols[i % 5].checkbox(sym, key=f"sc_{sym}", help=name)
+            st.multiselect(
+                "Tickers",
+                options=[sym for sym, _ in opts],
+                format_func=lambda s, o=opts: next((lbl for sym, lbl in o if sym == s), s),
+                key=f"sc_ms_{region}",
+                label_visibility="collapsed",
+            )
 
 with col_right:
     st.markdown("**Tickers personnalisés**")
@@ -61,13 +62,9 @@ with col_right:
     )
     custom_tickers = {s for t in custom_raw.splitlines() if (s := fetcher.sanitize_ticker(t))}
 
-# Reconstruire la sélection depuis session_state (persiste entre les onglets et les reruns)
-selected = {
-    sym
-    for items in ticker_catalog.TICKERS.values()
-    for sym, _ in items
-    if st.session_state.get(f"sc_{sym}", False)
-}
+selected = set()
+for region in _all_opts:
+    selected.update(st.session_state.get(f"sc_ms_{region}", []))
 
 all_tickers = sorted(selected | custom_tickers)
 

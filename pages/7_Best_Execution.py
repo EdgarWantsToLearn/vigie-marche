@@ -45,20 +45,21 @@ st.divider()
 # Formulaire de saisie
 # ─────────────────────────────────────────────
 with st.form("be_form"):
-    c1, c2, c3, c4 = st.columns(4)
-    be_side  = c1.selectbox("Sens", ["Achat", "Vente"])
-    be_qty   = c2.number_input("Quantité",         min_value=0.001, value=100.0,               step=1.0,  format="%.3f")
-    be_price = c3.number_input(
+    c1, c2 = st.columns(2)
+    be_side = c1.selectbox("Sens", ["Achat", "Vente"])
+    be_date = c2.date_input(
+        "Date d'exécution",
+        value=date.today() - timedelta(days=1),
+        max_value=date.today(),
+    )
+    c3, c4 = st.columns(2)
+    be_qty   = c3.number_input("Quantité",        min_value=0.001, value=100.0, step=1.0, format="%.3f")
+    be_price = c4.number_input(
         "Prix d'exécution",
         min_value=0.0001,
         value=float(round(_cur_price, 4)),
         step=0.01, format="%.4f",
         help="Pré-rempli avec le prix actuel — modifiez si nécessaire",
-    )
-    be_date  = c4.date_input(
-        "Date d'exécution",
-        value=date.today() - timedelta(days=1),
-        max_value=date.today(),
     )
     be_notes = st.text_input("Notes", placeholder="Ex: ordre limite, fragmentation, dark pool…")
 
@@ -139,6 +140,7 @@ if submitted:
         be_ticker.upper(), be_side, be_qty, be_price,
         str(be_date), vwap, slippage_bps, be_notes
     )
+    st.toast(f"Trade {be_ticker.upper()} sauvegardé !", icon="💾")
 
     # ── Conversion USD pour l'affichage ─────────────────────────
     _to_usd = lambda p: fetcher.to_usd(p, _be_currency) or p
@@ -153,19 +155,19 @@ if submitted:
     st.subheader(f"Résultats — {be_ticker.upper()} · {be_side} · {be_date.strftime('%d/%m/%Y')}")
     st.caption(slip_label)
 
-    r1, r2, r3, r4, r5 = st.columns(5)
-    r1.metric("Prix exécuté",     f"${be_price_usd:.4f}")
-    r2.metric("VWAP du jour",     f"${vwap_usd:.4f}")
-    r3.metric("TWAP du jour",     f"${twap_usd:.4f}")
-    r4.metric("Slippage vs VWAP", f"{slippage_bps:+.1f} bps",
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric("Prix exécuté",  f"${be_price_usd:.4f}")
+    r2.metric("VWAP du jour",  f"${vwap_usd:.4f}")
+    r3.metric("TWAP du jour",  f"${twap_usd:.4f}")
+    r4.metric("Slippage/VWAP", f"{slippage_bps:+.1f} bps",
               delta_color="normal" if slip_good else "inverse")
-    r5.metric(f"Score qualité",   f"{quality}/100 — {qlabel}")
 
-    r6, r7, r8 = st.columns(3)
-    r6.metric("Bas du jour",   f"${day_low_usd:.4f}")
-    r7.metric("Haut du jour",  f"${day_high_usd:.4f}")
-    r8.metric("Percentile",    f"{pct_range:.1f}%",
+    r5, r6, r7, r8 = st.columns(4)
+    r5.metric("Bas du jour",   f"${day_low_usd:.4f}")
+    r6.metric("Haut du jour",  f"${day_high_usd:.4f}")
+    r7.metric("Percentile",    f"{pct_range:.1f}%",
               help="Position du prix d'exécution dans le range journalier (0% = bas, 100% = haut)")
+    r8.metric("Score qualité", f"{quality}/100 — {qlabel}")
 
     # ── Graphique intraday ───────────────────────────────────────
     fig = go.Figure()

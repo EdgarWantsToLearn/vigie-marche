@@ -25,19 +25,19 @@ st.caption(
 # ─────────────────────────────────────────────
 st.subheader("1. Sélectionner les titres à surveiller")
 
-_all_pairs = [(sym, name) for items in ticker_catalog.TICKERS.values() for sym, name in items]
-
-for sym, _ in _all_pairs:
-    if f"ma_{sym}" not in st.session_state:
-        st.session_state[f"ma_{sym}"] = False
+# Options par région
+_all_opts = {
+    region: [(sym, f"{sym} — {name}") for sym, name in items]
+    for region, items in ticker_catalog.TICKERS.items()
+}
 
 def _ma_all():
-    for sym, _ in _all_pairs:
-        st.session_state[f"ma_{sym}"] = True
+    for region, opts in _all_opts.items():
+        st.session_state[f"ma_ms_{region}"] = [sym for sym, _ in opts]
 
 def _ma_none():
-    for sym, _ in _all_pairs:
-        st.session_state[f"ma_{sym}"] = False
+    for region in _all_opts:
+        st.session_state[f"ma_ms_{region}"] = []
 
 col_sel, col_cfg = st.columns([2, 1])
 
@@ -46,12 +46,16 @@ with col_sel:
     b1.button("☑ Tout",  on_click=_ma_all,  key="ma_btn_all",  use_container_width=True)
     b2.button("☐ Aucun", on_click=_ma_none, key="ma_btn_none", use_container_width=True)
 
-    tabs = st.tabs(list(ticker_catalog.TICKERS.keys()))
-    for tab, (region, items) in zip(tabs, ticker_catalog.TICKERS.items()):
+    tabs = st.tabs(list(_all_opts.keys()))
+    for tab, (region, opts) in zip(tabs, _all_opts.items()):
         with tab:
-            cols = st.columns(5)
-            for i, (sym, name) in enumerate(items):
-                cols[i % 5].checkbox(sym, key=f"ma_{sym}", help=name)
+            st.multiselect(
+                "Tickers",
+                options=[sym for sym, _ in opts],
+                format_func=lambda s, o=opts: next((lbl for sym, lbl in o if sym == s), s),
+                key=f"ma_ms_{region}",
+                label_visibility="collapsed",
+            )
 
 with col_cfg:
     st.markdown("**Tickers personnalisés**")
@@ -72,7 +76,9 @@ with col_cfg:
     )
     ma_period = st.selectbox("Période d'analyse", list(config.PERIODS.keys()), index=4, key="ma_period")
 
-ma_selected = {sym for sym, _ in _all_pairs if st.session_state.get(f"ma_{sym}")}
+ma_selected = set()
+for region in _all_opts:
+    ma_selected.update(st.session_state.get(f"ma_ms_{region}", []))
 all_ma = sorted(ma_selected | ma_custom)
 
 st.info(f"**{len(all_ma)} titre(s) sélectionné(s)**")

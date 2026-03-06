@@ -43,9 +43,9 @@ with st.expander("➕ Ajouter une position", expanded=not bool(database.get_port
 
     # ── Formulaire de saisie ───────────────────────────────────────
     with st.form("add_position_form", clear_on_submit=True):
-        c2, c3, c4 = st.columns([1, 1, 2])
-        new_qty   = c2.number_input("Quantité", min_value=0.001, value=1.0, step=0.1, format="%.3f")
-        new_price = c3.number_input(
+        c_qty, c_price = st.columns(2)
+        new_qty   = c_qty.number_input("Quantité", min_value=0.001, value=1.0, step=0.1, format="%.3f")
+        new_price = c_price.number_input(
             "Prix d'achat",
             min_value=0.0001,
             value=float(round(_cur_price, 2)),   # pré-rempli avec le cours actuel
@@ -53,8 +53,9 @@ with st.expander("➕ Ajouter une position", expanded=not bool(database.get_port
             format="%.2f",
             help="Pré-rempli avec le prix actuel — modifiez si nécessaire",
         )
-        new_date  = c4.date_input("Date d'achat", value=date.today())
-        new_notes = st.text_input("Notes (optionnel)", placeholder="Ex : DCA, long terme…")
+        c_date, c_notes = st.columns(2)
+        new_date  = c_date.date_input("Date d'achat", value=date.today())
+        new_notes = c_notes.text_input("Notes (optionnel)", placeholder="Ex : DCA, long terme…")
         submitted = st.form_submit_button("Ajouter la position", type="primary", use_container_width=True)
         if submitted:
             if not _pf_ticker:
@@ -63,7 +64,7 @@ with st.expander("➕ Ajouter une position", expanded=not bool(database.get_port
                 st.error("Quantité et prix doivent être positifs.")
             else:
                 database.add_position(_pf_ticker.upper(), new_qty, new_price, str(new_date), new_notes)
-                st.success(f"Position **{_pf_ticker.upper()}** ajoutée !")
+                st.toast(f"Position {_pf_ticker.upper()} ajoutée !", icon="✅")
                 st.rerun()
 
 # ─────────────────────────────────────────────
@@ -143,7 +144,7 @@ total_pnl_pct  = (total_pnl / df_pf.loc[df_pf["Valeur act.(USD)"].notna(), "Inve
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Positions",       len(positions))
 m2.metric("Investi total",   f"${total_invested:,.2f}")
-m3.metric("Valeur actuelle", f"${total_current:,.2f}", f"{total_pnl_pct:+.2f}%")
+m3.metric("Valeur act.",     f"${total_current:,.2f}", f"{total_pnl_pct:+.2f}%")
 m4.metric("P&L total",       f"${total_pnl:+,.2f}",
           delta_color="normal" if total_pnl >= 0 else "inverse")
 
