@@ -16,6 +16,16 @@ def _npdf(x: float) -> float:
     return math.exp(-0.5 * x * x) / math.sqrt(2 * math.pi)
 
 
+def ncdf(x: float) -> float:
+    """Public wrapper around _ncdf."""
+    return _ncdf(x)
+
+
+def npdf(x: float) -> float:
+    """Public wrapper around _npdf."""
+    return _npdf(x)
+
+
 def bs_price(S: float, K: float, T: float, r: float, sigma: float, kind: str = "call"):
     """
     Prix Black-Scholes et Greeks pour un call ou put européen.

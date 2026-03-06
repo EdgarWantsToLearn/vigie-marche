@@ -22,7 +22,7 @@ st.caption(
 # ─────────────────────────────────────────────
 # Black-Scholes — fonctions extraites dans analysis/options.py
 # ─────────────────────────────────────────────
-from analysis.options import _ncdf, _npdf, bs_price, implied_vol
+from analysis.options import ncdf, npdf, bs_price, implied_vol
 
 # Catalogue partagé pour Tab 3 (arbitrage — deux sélecteurs côte à côte)
 from data import tickers as ticker_catalog

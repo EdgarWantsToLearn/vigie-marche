@@ -58,7 +58,7 @@ with col_cfg:
     ma_custom_raw = st.text_area(
         "Un ticker par ligne", placeholder="AAPL\nMC.PA", height=100, key="ma_custom"
     )
-    ma_custom = {t.strip().upper() for t in ma_custom_raw.splitlines() if t.strip()}
+    ma_custom = {s for t in ma_custom_raw.splitlines() if (s := fetcher.sanitize_ticker(t))}
 
     st.divider()
     st.markdown("**Paramètres de détection**")

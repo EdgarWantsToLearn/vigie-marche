@@ -204,13 +204,13 @@ if run_btn:
         display["gain_pct"]    = display["gain_pct"].round(2)
         display.columns        = ["Date entrée", "Prix entrée", "Date sortie", "Prix sortie", "Gain (%)"]
 
-        def color_gain(val):
+        def color_gain(val) -> str:
             if pd.isna(val):
                 return ""
             return "color: #26a69a" if val > 0 else "color: #ef5350"
 
         st.dataframe(
-            display.style.applymap(color_gain, subset=["Gain (%)"]),
+            display.style.map(color_gain, subset=["Gain (%)"]),
             use_container_width=True,
             hide_index=True,
         )
