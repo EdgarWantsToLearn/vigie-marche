@@ -5,10 +5,10 @@ let lastResult;
 let inFlight;
 const documents = new Map();
 
-const field = (xml, tag) => xml.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'))?.[1] ?? '';
-const blocks = (xml, tag) => [...xml.matchAll(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'gi'))].map(match => match[1]);
+export const field = (xml, tag) => xml.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'))?.[1] ?? '';
+export const blocks = (xml, tag) => [...xml.matchAll(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'gi'))].map(match => match[1]);
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const decode = value => value.trim().replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity) => {
+export const decode = value => value.trim().replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity) => {
   if (entity[0] !== '#') return entities[entity.toLowerCase()] ?? match;
   const hex = entity[1].toLowerCase() === 'x';
   const point = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
