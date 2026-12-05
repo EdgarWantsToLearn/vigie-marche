@@ -10,7 +10,7 @@
 /* PAGE_STYLE */
 </head>
 <body>
-<header class="mast"><div class="wrap"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌁</span>Vigie Marché</a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
+<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
 <main class="wrap" id="haut">
   <section class="hero" id="hero"><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1>Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
   <div id="transaction-view">
@@ -56,6 +56,25 @@
       <article class="analysis-card" aria-labelledby="analysis-buy-title"><div class="analysis-card-head"><h3 id="analysis-buy-title">Achats d’actions</h3><span class="analysis-total buy-text" id="analysis-buy-total"></span></div><div id="analysis-buy"></div></article>
       <article class="analysis-card sales" aria-labelledby="analysis-sale-title"><div class="analysis-card-head"><h3 id="analysis-sale-title">Ventes d’actions</h3><span class="analysis-total sell-text" id="analysis-sale-total"></span></div><div id="analysis-sale"></div></article>
     </div>
+  </section>
+  <section id="idees" aria-labelledby="ideas-title" hidden>
+    <div class="view-heading"><h1 id="ideas-title">Idées d’achat</h1><button class="button" type="button" id="ideas-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <p class="view-note">Repère les achats de dirigeants et d’administrateurs. Vérifie ensuite le cours actuel, les résultats et la dette de la société.</p>
+    <div class="tools analysis-controls">
+      <label><span class="sr">Période des idées</span><select id="ideas-days"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option></select></label>
+      <label><span class="sr">Marché des idées</span><select id="ideas-market" class="markets"><option value="FR">Pistes en France</option><option value="US">Pistes aux États-Unis</option></select></label>
+    </div>
+    <div id="ideas-overview" class="ideas-grid" aria-label="Achats et ventes déclarés par marché"></div>
+    <div class="ideas-picks">
+      <h2 id="ideas-candidates-title">Sociétés à étudier</h2>
+      <p class="view-note" id="ideas-status" role="status"></p>
+      <div id="ideas-candidates" class="ideas-grid"></div>
+    </div>
+    <details class="method ideas-method"><summary>Comment les sociétés sont sélectionnées</summary>
+      <p>Les barres comparent le nombre d’achats et de ventes d’actions des dirigeants dans les dépôts enregistrés, selon la date d’exécution. La couverture est partielle et varie selon le pays. Le CAC 40 et le S&amp;P 500 servent de repères de marché séparés.</p>
+      <p><strong>À étudier en priorité.</strong> Au moins deux acheteurs identifiés dans un même intervalle de sept jours et aucune vente hors plan signalé dans les dépôts retenus. <strong>À surveiller.</strong> Un achat à montant calculable, sans plan signalé. <strong>Signal partagé.</strong> Des achats et au moins une vente hors plan signalé sur la période.</p>
+      <p>Le classement utilise les dépôts disponibles. Avant une décision, vérifie le cours actuel, la valorisation, les résultats et la dette de la société. <a href="https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/etre-un-actionnaire-individuel/etre-un-actionnaire-vigilant" target="_blank" rel="noopener noreferrer">Les critères de l’AMF</a></p>
+    </details>
   </section>
   <section id="societe" aria-labelledby="company-title" hidden>
     <a class="view-back" id="company-back" href="#transactions">Retour aux transactions</a>

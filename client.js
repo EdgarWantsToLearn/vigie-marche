@@ -36,6 +36,7 @@ let kind = 'all';
 let pending = false;
 let followupTimer;
 let lastPrimaryView = 'transactions';
+let ideasModule;
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -228,7 +229,7 @@ async function requestJson(path, timeout) {
 }
 
 function historyMarkets() {
-  if (location.hash === '#suivi' || panels.hasWatches()) return ['FR', 'US'];
+  if (location.hash === '#suivi' || location.hash === '#idees' || panels.hasWatches()) return ['FR', 'US'];
   if (location.hash === '#analyse') return [$('analysis-market').value];
   const company = companyFromHash(location.hash);
   return company ? [company.market] : [];
@@ -250,6 +251,7 @@ function refreshHistory(force = false) {
       historyCheckedAt[market] = Date.now();
       delete historyRefresh[market];
       if (!$('analyse').hidden) renderAnalysis();
+      if (!$('idees').hidden) updateIdeas();
       panels.render();
     });
     return historyRefresh[market];
@@ -258,20 +260,22 @@ function refreshHistory(force = false) {
 
 function showView() {
   const analysis = location.hash === '#analyse';
+  const ideas = location.hash === '#idees';
   const watch = location.hash === '#suivi';
   const company = companyFromHash(location.hash);
-  const transactions = !analysis && !watch && !company;
-  if (!company) lastPrimaryView = analysis ? 'analyse' : watch ? 'suivi' : 'transactions';
+  const transactions = !analysis && !ideas && !watch && !company;
+  if (!company) lastPrimaryView = analysis ? 'analyse' : ideas ? 'idees' : watch ? 'suivi' : 'transactions';
   if (company) {
     $('company-back').href = '#' + lastPrimaryView;
-    $('company-back').textContent = { analyse: 'Retour à l’analyse', suivi: 'Retour à mon suivi', transactions: 'Retour aux transactions' }[lastPrimaryView];
+    $('company-back').textContent = { analyse: 'Retour à l’analyse', idees: 'Retour aux idées d’achat', suivi: 'Retour à mon suivi', transactions: 'Retour aux transactions' }[lastPrimaryView];
   }
   $('hero').hidden = !transactions;
   $('transaction-view').hidden = !transactions;
   $('analyse').hidden = !analysis;
+  $('idees').hidden = !ideas;
   $('societe').hidden = !company;
   $('suivi').hidden = !watch;
-  for (const [id, active] of [['transactions-nav', transactions], ['analysis-nav', analysis], ['watch-nav', watch]]) {
+  for (const [id, active] of [['transactions-nav', transactions], ['analysis-nav', analysis], ['ideas-nav', ideas], ['watch-nav', watch]]) {
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
@@ -282,9 +286,23 @@ function showView() {
   if (analysis) {
     renderAnalysis();
     $('analyse').scrollIntoView();
+  } else if (ideas) {
+    updateIdeas();
+    $('idees').scrollIntoView();
   } else if (watch) $('suivi').scrollIntoView();
   else if (company) $('societe').scrollIntoView();
   else if (location.hash === '#transactions') $('transactions').scrollIntoView();
+}
+
+async function updateIdeas() {
+  try {
+    ideasModule ??= import('./ideas-panel.js');
+    const { renderIdeas } = await ideasModule;
+    if (!$('idees').hidden) renderIdeas(getHistoryRows, formatCurrency, historyStatus);
+  } catch {
+    ideasModule = undefined;
+    $('ideas-status').textContent = 'L’analyse est indisponible. Utilise Actualiser pour réessayer.';
+  }
 }
 
 function setStatus(market, message, live = false, checkedAt) {
@@ -322,6 +340,7 @@ async function update(forceHistory = false, retries = 4) {
   pending = true;
   $('refresh').disabled = true;
   $('analysis-refresh').disabled = true;
+  $('ideas-refresh').disabled = true;
   $('watch-refresh').disabled = true;
   try {
     const firstCheck = Object.values(feedStatus).includes('Connexion');
@@ -329,6 +348,7 @@ async function update(forceHistory = false, retries = 4) {
     if (firstCheck || changed.some(Boolean)) {
       if (!$('transaction-view').hidden) render();
       if (!$('analyse').hidden) renderAnalysis();
+      if (!$('idees').hidden) updateIdeas();
       panels.render();
     }
     await refreshHistory(forceHistory);
@@ -337,6 +357,7 @@ async function update(forceHistory = false, retries = 4) {
     pending = false;
     $('refresh').disabled = false;
     $('analysis-refresh').disabled = false;
+    $('ideas-refresh').disabled = false;
     $('watch-refresh').disabled = false;
   }
   clearTimeout(followupTimer);
@@ -364,6 +385,9 @@ $('analysis-refresh').addEventListener('click', () => update(true));
 $('analysis-market').addEventListener('change', () => { renderAnalysis(); refreshHistory(); });
 $('analysis-metric').addEventListener('change', renderAnalysis);
 $('analysis-days').addEventListener('change', renderAnalysis);
+$('ideas-market').addEventListener('change', updateIdeas);
+$('ideas-days').addEventListener('change', updateIdeas);
+$('ideas-refresh').addEventListener('click', () => update(true));
 window.addEventListener('hashchange', showView);
 $('source-nav').addEventListener('click', () => { $('sources').open = true; });
 render();
@@ -374,6 +398,7 @@ if (location.protocol === 'file:') {
   $('recency').textContent = 'Aperçu local · Dépôts d’archives vérifiés';
   $('refresh').hidden = true;
   $('analysis-refresh').hidden = true;
+  $('ideas-refresh').hidden = true;
   $('watch-refresh').hidden = true;
 } else {
   $('recency').textContent = 'Connexion aux sources en cours';
