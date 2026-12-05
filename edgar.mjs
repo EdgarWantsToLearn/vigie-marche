@@ -1,0 +1,108 @@
+const origin = 'https://www.sec.gov';
+const feedUrl = origin + '/cgi-bin/browse-edgar?action=getcurrent&type=4&owner=only&count=20&output=atom';
+const cacheDuration = 30_000;
+let lastResult;
+let inFlight;
+const documents = new Map();
+
+const field = (xml, tag) => xml.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'))?.[1] ?? '';
+const blocks = (xml, tag) => [...xml.matchAll(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'gi'))].map(match => match[1]);
+const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decode = value => value.trim().replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity) => {
+  if (entity[0] !== '#') return entities[entity.toLowerCase()] ?? match;
+  const hex = entity[1].toLowerCase() === 'x';
+  const point = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+  return point <= 0x10ffff ? String.fromCodePoint(point) : match;
+});
+const value = (xml, tag) => decode(field(field(xml, tag), 'value'));
+const integer = (xml, tag) => /^(1|true)$/i.test(field(xml, tag).trim());
+const numeric = item => item && Number.isFinite(Number(item)) ? Number(item) : null;
+
+export function readEntries(xml) {
+  if (!/<feed[\s>]/i.test(xml)) throw new Error('Format du flux EDGAR inattendu.');
+  const entries = new Map();
+  for (const entry of blocks(xml, 'entry')) {
+    const url = decode(entry.match(/<link\b[^>]*\bhref=["']([^"']+)["']/i)?.[1] ?? '');
+    const path = url.match(/^(?:https:\/\/www\.sec\.gov)?(\/Archives\/edgar\/data\/\d+\/\d{18}\/(\d{10}-\d{2}-\d{6})-index\.html?)$/i);
+    const published = field(entry, 'updated').trim();
+    if (!path || !Number.isFinite(Date.parse(published))) continue;
+    entries.set(path[2], { accession: path[2], source: origin + path[1], published: new Date(published).toISOString() });
+  }
+  if (blocks(xml, 'entry').length && !entries.size) throw new Error('Liens de dépôts EDGAR non reconnus.');
+  return [...entries.values()];
+}
+
+export function readTransactions(submission, entry) {
+  const xml = field(submission, 'ownershipDocument');
+  if (!xml) throw new Error('Document de propriété SEC introuvable.');
+  const issuer = field(xml, 'issuer');
+  const owners = blocks(xml, 'reportingOwner');
+  const names = owners.map(owner => decode(field(owner, 'rptOwnerName'))).filter(Boolean);
+  const major = owners.some(owner => integer(owner, 'isTenPercentOwner') || /\b10\s*%\s*owner/i.test(field(owner, 'otherText')));
+  const roles = [
+    major && 'Grand actionnaire',
+    owners.some(owner => integer(owner, 'isOfficer')) && 'Dirigeant',
+    owners.some(owner => integer(owner, 'isDirector')) && 'Administrateur',
+  ].filter(Boolean);
+  const form = decode(field(xml, 'documentType')) || '4';
+  return blocks(xml, 'nonDerivativeTransaction').flatMap((trade, index) => {
+    const code = decode(field(trade, 'transactionCode'));
+    const date = value(trade, 'transactionDate');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+    return [{
+      ...entry, id: entry.accession + ':' + index, form, code, date,
+      ticker: decode(field(issuer, 'issuerTradingSymbol')),
+      issuer: decode(field(issuer, 'issuerName')),
+      owner: names.join(' / ') || 'Déclarant non renseigné',
+      role: roles.join(' · ') || 'Autre déclarant',
+      major, security: value(trade, 'securityTitle'),
+      shares: numeric(value(trade, 'transactionShares')),
+      price: numeric(value(trade, 'transactionPricePerShare')),
+    }];
+  });
+}
+
+async function edgarText(url, fetcher) {
+  const result = await fetcher(url, {
+    headers: { 'User-Agent': 'Vigie Marche EDGAR research contact support@openai.com', Accept: '*/*' },
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!result.ok) throw new Error('EDGAR HTTP ' + result.status);
+  return result.text();
+}
+
+async function getDocument(entry, fetcher) {
+  if (documents.has(entry.accession)) return documents.get(entry.accession);
+  const url = entry.source.replace(/-index\.html?$/i, '.txt');
+  const rows = readTransactions(await edgarText(url, fetcher), entry);
+  documents.set(entry.accession, rows);
+  if (documents.size > 200) documents.delete(documents.keys().next().value);
+  return rows;
+}
+
+async function refresh(fetcher) {
+  const entries = readEntries(await edgarText(feedUrl, fetcher));
+  const rows = [];
+  let failures = 0;
+  for (let cursor = 0; cursor < entries.length; cursor += 4) {
+    const results = await Promise.allSettled(entries.slice(cursor, cursor + 4).map(entry => getDocument(entry, fetcher)));
+    for (const result of results) {
+      if (result.status === 'fulfilled') rows.push(...result.value);
+      else failures++;
+    }
+    if (cursor + 4 < entries.length) await new Promise(resolve => setTimeout(resolve, 450));
+  }
+  if (entries.length && failures === entries.length) throw new Error('Impossible de lire les documents EDGAR.');
+  rows.sort((a, b) => b.published.localeCompare(a.published) || b.date.localeCompare(a.date));
+  return { rows, filings: entries.length - failures, failures, checkedAt: new Date().toISOString() };
+}
+
+export async function getFeed(fetcher = fetch) {
+  if (lastResult && Date.now() - Date.parse(lastResult.checkedAt) < cacheDuration) return lastResult;
+  inFlight ??= refresh(fetcher).then(result => (lastResult = result)).finally(() => { inFlight = undefined; });
+  try {
+    return await inFlight;
+  } catch (error) {
+    return { ...(lastResult ?? {}), stale: true, reason: error.message };
+  }
+}
