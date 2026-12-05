@@ -1,9 +1,9 @@
 import { amount, isLeadershipTrade, normalize } from './analysis.mjs';
 import { clusteredPurchases, companyKey, companyTrades, matchingAlerts, publishedWithin } from './history.mjs';
+import { watchSnapshot, watchStorage } from './watch-export.mjs';
 
 const $ = id => document.getElementById(id);
 const make = (name, value, className) => Object.assign(document.createElement(name), { textContent: value, className: className ?? '' });
-const watchStorage = 'vigie-marche-watch-v1';
 const labels = { FR: 'France · AMF', US: 'États-Unis · SEC' };
 const displayDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
@@ -242,6 +242,38 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   });
   $('watch-search').addEventListener('input', renderSearch);
   $('watch-refresh').addEventListener('click', refresh);
+  const snapshot = make('details', '', 'watch-config');
+  const snapshotContent = make('pre', '');
+  snapshotContent.style.overflow = 'auto';
+  snapshotContent.tabIndex = 0;
+  const snapshotDownload = button('Télécharger le JSON', () => {
+    const json = refreshSnapshot();
+    if (json === null) return;
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const link = Object.assign(make('a', ''), { href: url, download: 'vigie-marche-suivi-v1.json' });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  snapshotDownload.disabled = true;
+  snapshot.append(make('summary', 'Exporter le suivi enregistré'), snapshotContent, snapshotDownload);
+
+  function refreshSnapshot() {
+    try {
+      const json = JSON.stringify(watchSnapshot(localStorage), null, 2);
+      snapshotContent.textContent = json;
+      snapshotDownload.disabled = false;
+      return json;
+    } catch {
+      snapshotContent.textContent = 'Le suivi enregistré dans ce navigateur est illisible ou inaccessible.';
+      snapshotDownload.disabled = true;
+      return null;
+    }
+  }
+
+  snapshot.addEventListener('toggle', () => {
+    if (snapshot.open) refreshSnapshot();
+  });
+  $('watch-companies').after(snapshot);
   $('watch-read').addEventListener('click', () => {
     for (const { row, unread } of watchAlerts) {
       if (!unread) continue;

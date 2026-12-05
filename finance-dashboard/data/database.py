@@ -13,6 +13,7 @@ depuis un worker ThreadPoolExecutor.
 import sqlite3
 from datetime import datetime
 import config
+from analysis.portfolio import currency_code
 
 
 def _connect() -> sqlite3.Connection:
@@ -61,7 +62,8 @@ def init_db():
             buy_price   REAL NOT NULL,
             buy_date    TEXT,
             notes       TEXT,
-            added_at    TEXT DEFAULT (datetime('now'))
+            added_at    TEXT DEFAULT (datetime('now')),
+            buy_currency TEXT
         );
 
         CREATE TABLE IF NOT EXISTS trades (
@@ -78,8 +80,14 @@ def init_db():
         );
     """)
 
-    conn.commit()
-    conn.close()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(portfolio)")}
+        if "buy_currency" not in columns:
+            conn.execute("ALTER TABLE portfolio ADD COLUMN buy_currency TEXT")
+        conn.commit()
+    finally:
+        conn.close()
 
 
 # --- Watchlist ---
@@ -150,12 +158,17 @@ def deactivate_alert(alert_id: int):
 
 # --- Portfolio ---
 
-def add_position(ticker: str, quantity: float, buy_price: float, buy_date: str = "", notes: str = ""):
+def add_position(ticker: str, quantity: float, buy_price: float, buy_date: str = "", notes: str = "",
+                 *, buy_currency: str | None = None):
+    code = currency_code(buy_currency)
+    if buy_currency is not None and code is None:
+        raise ValueError("Devise d'achat invalide")
     conn = _connect()
     try:
         conn.execute(
-            "INSERT INTO portfolio (ticker, quantity, buy_price, buy_date, notes) VALUES (?, ?, ?, ?, ?)",
-            (ticker.upper(), quantity, buy_price, buy_date, notes)
+            """INSERT INTO portfolio (ticker, quantity, buy_price, buy_date, notes, buy_currency)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (ticker.upper(), quantity, buy_price, buy_date, notes, code)
         )
         conn.commit()
     finally:
@@ -167,6 +180,22 @@ def get_portfolio() -> list[dict]:
     try:
         rows = conn.execute("SELECT * FROM portfolio ORDER BY added_at DESC").fetchall()
         return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def set_missing_position_currency(position_id: int, buy_currency: str) -> bool:
+    code = currency_code(buy_currency)
+    if code is None:
+        raise ValueError("Devise d'achat invalide")
+    conn = _connect()
+    try:
+        result = conn.execute(
+            "UPDATE portfolio SET buy_currency = ? WHERE id = ? AND buy_currency IS NULL",
+            (code, position_id),
+        )
+        conn.commit()
+        return result.rowcount == 1
     finally:
         conn.close()
 

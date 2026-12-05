@@ -1,0 +1,75 @@
+import { validIsin } from './isin.mjs';
+import { normalize } from './analysis.mjs';
+
+const euronext = [
+  ['FR0000130809', 'GLE', 'Société Générale'],
+  ['FR0014003TT8', 'DSY', 'Dassault Systèmes'],
+  ['FR0014005HJ9', 'OVH', 'OVH Groupe'],
+  ['FR0000052292', 'RMS', 'Hermès International'],
+  ['FR0011871128', 'PSP5', 'Amundi PEA S&P 500 UCITS ETF Acc', 'XPAR', 'etfs'],
+  ['FR0004045847', 'ALVDM', 'Voyageurs du Monde', 'ALXP'],
+  ['FR0010654087', 'ALTXC', 'TXCOM', 'ALXP'],
+  ['FR0000065484', 'LSS', 'Lectra'],
+  ['FR0011341205', 'NANO', 'Nanobiotix'],
+  ['FR0000063935', 'BON', 'Bonduelle'],
+  ['FR0000074783', 'PRC', 'Artmarket.com'],
+  ['FR0004174233', 'ALBLD', 'Bilendi', 'ALXP'],
+].map(([isin, ticker, name, mic = 'XPAR', category = 'equities']) => ({
+  isin, ticker, name, mic, currency: 'EUR', yahooSymbol: ticker + '.PA',
+  source: 'https://live.euronext.com/fr/product/' + category + '/' + isin + '-' + mic,
+}));
+
+const nasdaq = [
+  ['0000320193', 'AAPL', 'Apple'],
+  ['0000789019', 'MSFT', 'Microsoft'],
+  ['0001045810', 'NVDA', 'NVIDIA'],
+  ['0001652044', 'GOOGL', 'Alphabet, classe A', 'a'],
+  ['0001652044', 'GOOG', 'Alphabet, classe C', 'c'],
+].map(([issuerCik, ticker, name, shareClass = null]) => ({
+  issuerCik, ticker, name, shareClass, mic: 'XNAS', currency: 'USD', yahooSymbol: ticker,
+  source: 'https://www.sec.gov/files/company_tickers_exchange.json',
+}));
+
+const verifiedOn = '2026-12-05';
+const normalizedCode = value => typeof value === 'string' ? value.trim().toUpperCase() : value;
+
+function isMatchingShare(security, shareClass) {
+  const name = normalize(security).trim();
+  if (!/\b(?:common stock|common shares?|capital stock|ordinary shares?)\b/.test(name) ||
+      /\b(?:convertible|preferred|preference|options?|warrants?|rights?|units?|derivative|rsu|adr|ads)\b/.test(name)) {
+    return false;
+  }
+  const classes = new Set([...name.matchAll(/\bclass\s+([a-z0-9]+)\b/g)].map(([, value]) => value));
+  return shareClass == null ? classes.size === 0 : classes.size === 1 && classes.has(shareClass);
+}
+
+export function resolveInstrument(input = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { status: 'invalid' };
+  let { isin, issuerCik, ticker, mic, currency, security } = input;
+  if ([isin, ticker, mic, currency, security].some(value => value != null && typeof value !== 'string')) {
+    return { status: 'invalid' };
+  }
+  isin = normalizedCode(isin);
+  ticker = normalizedCode(ticker);
+  mic = normalizedCode(mic);
+  currency = normalizedCode(currency);
+  if ((isin && !validIsin(isin)) || (mic && !/^[A-Z0-9]{4}$/.test(mic)) ||
+      (currency && !/^[A-Z]{3}$/.test(currency)) ||
+      (issuerCik && !/^\d{1,10}$/.test(issuerCik))) return { status: 'invalid' };
+  if (!isin && (!issuerCik || !ticker || typeof security !== 'string' || !security.trim())) {
+    return { status: 'incomplete' };
+  }
+
+  const cik = issuerCik ? String(issuerCik).padStart(10, '0') : null;
+  const instrument = isin ? euronext.find(item => item.isin === isin) : nasdaq.find(item => item.ticker === ticker);
+  if (!instrument) return { status: 'unverified' };
+  if ((cik && instrument.issuerCik !== cik) || (ticker && instrument.ticker !== ticker) ||
+      (mic && instrument.mic !== mic) || (currency && instrument.currency !== currency) ||
+      (!isin && !isMatchingShare(security, instrument.shareClass))) return { status: 'conflict' };
+
+  const { shareClass, ...identity } = instrument;
+  return {
+    status: 'verified',
+    instrument: { ...identity, verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' },
+  };
+}

@@ -8,3 +8,5 @@ Ce dépôt réunit le suivi des déclarations d’initiés et les outils d’ana
 | Finance Dashboard | `finance-dashboard/` | [Guide Finance Dashboard](finance-dashboard/README.md) |
 
 Vigie Marché utilise Node.js. Finance Dashboard utilise Python et Streamlit. Chaque application dispose de ses propres instructions de configuration et de lancement.
+
+Les correspondances entre titres, l’API locale et les exports sont décrits dans le [guide de préparation](PREPARATION-INTEGRATION.md).

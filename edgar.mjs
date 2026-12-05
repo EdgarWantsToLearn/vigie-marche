@@ -38,6 +38,8 @@ export function readTransactions(submission, entry) {
   const xml = field(submission, 'ownershipDocument');
   if (!xml) throw new Error('Document de propriété SEC introuvable.');
   const issuer = field(xml, 'issuer');
+  const cik = decode(field(issuer, 'issuerCik'));
+  const issuerCik = /^\d{1,10}$/.test(cik) ? cik.padStart(10, '0') : null;
   const owners = blocks(xml, 'reportingOwner');
   const names = owners.map(owner => decode(field(owner, 'rptOwnerName'))).filter(Boolean);
   const major = owners.some(owner => integer(owner, 'isTenPercentOwner') || /\b10\s*%\s*owner/i.test(field(owner, 'otherText')));
@@ -61,6 +63,7 @@ export function readTransactions(submission, entry) {
       ...entry, id: entry.accession + ':' + index, form, code, date, correction: form === '4/A',
       originalFiled: /^\d{4}-\d{2}-\d{2}$/.test(originalFiled) ? originalFiled : null,
       ticker: decode(field(issuer, 'issuerTradingSymbol')),
+      issuerCik,
       issuer: decode(field(issuer, 'issuerName')),
       owner: names.join(' / ') || 'Déclarant non renseigné',
       role: (owners.length > 1 ? ['Dépôt conjoint', ...roles] : roles).join(' · ') || 'Autre déclarant',

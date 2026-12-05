@@ -94,6 +94,7 @@ def get_ticker_info(ticker: str) -> dict:
             "name":           info.get("longName", ticker),
             "sector":         info.get("sector", "N/A"),
             "currency":       info.get("currency", "EUR"),
+            "quote_currency": info.get("currency"),
             "exchange":       info.get("exchange", "N/A"),
             "market_cap":     info.get("marketCap", None),
             "pe_ratio":       info.get("trailingPE", None),
