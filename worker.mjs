@@ -1,5 +1,6 @@
 import { readHistory } from './history-store.mjs';
 import { collectMarket, readMarket } from './feed-store.mjs';
+import { peaResults } from './pea.mjs';
 
 const page = /* PAGE_HTML */;
 const assets = /* PAGE_ASSETS */;
@@ -29,12 +30,15 @@ async function json(request, data) {
 
 export default {
   async fetch(request, env = {}, ctx) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (pathname === '/api/refresh' && request.method === 'POST') {
       const result = await archiveLatest(env.DB);
       return Response.json(result, { headers: { ...jsonHeaders, 'Cache-Control': 'no-store' }, status: result.sources.some(source => !source.error) ? 200 : 503 });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+    if (pathname === '/api/pea') {
+      return json(request, { instruments: await peaResults(searchParams.getAll('isin')) });
+    }
     const market = pathname.endsWith('/fr') ? 'FR' : 'US';
     if (['/api/transactions/fr', '/api/transactions/us', '/api/transactions'].includes(pathname)) {
       return json(request, await readMarket(env.DB, market, ctx, request));

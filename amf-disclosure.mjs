@@ -1,3 +1,5 @@
+import { validIsin } from './isin.mjs';
+
 const simplify = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const months = 'janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre'.split(' ');
 const currencies = { euro: 'EUR', euros: 'EUR', '€': 'EUR', 'dollar us': 'USD', 'dollars us': 'USD', 'livre sterling': 'GBP', 'franc suisse': 'CHF' };
@@ -45,6 +47,8 @@ export function readAmfDisclosure(raw, record) {
   const text = raw.replace(/[\u00a0\u202f]/g, ' ').replace(/\r/g, '');
   const owner = text.match(/^PERSONNE [ÉE]TROITEMENT LI[ÉE]E\s*:\s*([\s\S]*?)\nNOTIFICATION\b/im)?.[1].trim().replace(/\s+/g, ' ');
   const firstFrenchPage = text.split(/^\s*NAME\s*\/\s*POSITION\b/im)[0];
+  const headerIsin = firstFrenchPage.split('\n').slice(0, 10).join('\n')
+    .match(/^([A-Z]{2}[A-Z0-9]{9}\d)\s*-\s*DD\d+\s*$/m)?.[1];
   const correction = /^NOTIFICATION INITIALE\s*\/\s*MODIFICATION\s*:\s*(?:modification|rectification|notification rectificative)\b/im.test(firstFrenchPage);
   const sections = firstFrenchPage.split(/^\s*DATE DE LA TRANSACTION\s*:\s*/im).slice(1);
   const role = owner ? disclosedRole(owner) : '';
@@ -60,11 +64,15 @@ export function readAmfDisclosure(raw, record) {
     const plan = section.match(/^D[’']ACTIONS GRATUITES OU DE PERFORMANCES\s*:\s*(OUI|NON)\b/im)?.[1].toUpperCase();
     const equityPlan = plan === 'OUI' ? true : plan === 'NON' ? false : null;
     const isShare = /^actions?\b/i.test(security);
+    const explicitIsin = section.match(/^(?:ISIN|CODE (?:ISIN|D[’']IDENTIFICATION(?: DE L[’']INSTRUMENT FINANCIER)?))\s*:\s*([A-Z]{2}[A-Z0-9]{9}\d)\b/im)?.[1]?.toUpperCase()
+      ?? security.match(/\b([A-Z]{2}[A-Z0-9]{9}\d)\b/)?.[1];
+    const identifier = explicitIsin ?? (/^actions?(?: ordinaires?)?$/.test(simplify(security)) ? headerIsin : null);
     const code = readOperation(nature, isShare, price, equityPlan);
     return [{
       ...record, id: record.id + ':' + index, owner: owner ?? '', role,
       leadership: role.includes('Dirigeant') || role.includes('Administrateur'),
       date: executionDate, code, nature, security, isShare, equityPlan, correction,
+      isin: isShare && validIsin(identifier) ? identifier : null,
       price: Number.isFinite(price) ? price : null,
       shares: Number.isFinite(shares) ? shares : null, currency,
     }];

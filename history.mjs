@@ -18,7 +18,14 @@ export function mergeDisclosures(...lots) {
   for (const rows of lots) {
     for (const [accession, disclosure] of disclosureGroups(rows)) {
       const current = merged.get(accession);
-      if (!current || disclosure[0].code !== 'notice' || current[0].code === 'notice') merged.set(accession, disclosure);
+      if (current && current[0].code !== 'notice' && disclosure[0].code === 'notice') continue;
+      const verifiedRows = new Map(current?.filter(row => row.isin).map(row => [row.id, row]));
+      merged.set(accession, verifiedRows.size ? disclosure.map(row => {
+        const verified = verifiedRows.get(row.id);
+        const fields = ['issuer', 'date', 'security', 'code', 'price', 'shares'];
+        return verified && !Object.hasOwn(row, 'isin') && fields.every(field => row[field] === verified[field])
+          ? { ...row, isin: verified.isin } : row;
+      }) : disclosure);
     }
   }
   return [...merged.values()].flat().sort((a, b) => Date.parse(b.published) - Date.parse(a.published));

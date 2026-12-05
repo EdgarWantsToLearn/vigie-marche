@@ -298,7 +298,7 @@ async function updateIdeas() {
   try {
     ideasModule ??= import('./ideas-panel.js');
     const { renderIdeas } = await ideasModule;
-    if (!$('idees').hidden) renderIdeas(getHistoryRows, formatCurrency, historyStatus);
+    if (!$('idees').hidden) await renderIdeas(getHistoryRows, formatCurrency, historyStatus);
   } catch {
     ideasModule = undefined;
     $('ideas-status').textContent = 'L’analyse est indisponible. Utilise Actualiser pour réessayer.';

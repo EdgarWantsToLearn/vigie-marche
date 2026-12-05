@@ -59,10 +59,10 @@
   </section>
   <section id="idees" aria-labelledby="ideas-title" hidden>
     <div class="view-heading"><h1 id="ideas-title">Idées d’achat</h1><button class="button" type="button" id="ideas-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
-    <p class="view-note">Repère les achats de dirigeants et d’administrateurs. Vérifie ensuite le cours actuel, les résultats et la dette de la société.</p>
+    <p class="view-note">Les pistes d’achat sont filtrées pour un PEA classique. Recherche l’ISIN chez ton courtier pour vérifier que le titre est disponible sur ton compte.</p>
     <div class="tools analysis-controls">
       <label><span class="sr">Période des idées</span><select id="ideas-days"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option></select></label>
-      <label><span class="sr">Marché des idées</span><select id="ideas-market" class="markets"><option value="FR">Pistes en France</option><option value="US">Pistes aux États-Unis</option></select></label>
+      <label><span class="sr">Marché des idées</span><select id="ideas-market" class="markets"><option value="FR">France · Actions PEA</option><option value="US">États-Unis · ETF PEA</option></select></label>
     </div>
     <div id="ideas-overview" class="ideas-grid" aria-label="Achats et ventes déclarés par marché"></div>
     <div class="ideas-picks">
@@ -72,6 +72,7 @@
     </div>
     <details class="method ideas-method"><summary>Comment les sociétés sont sélectionnées</summary>
       <p>Les barres comparent le nombre d’achats et de ventes d’actions des dirigeants dans les dépôts enregistrés, selon la date d’exécution. La couverture est partielle et varie selon le pays. Le CAC 40 et le S&amp;P 500 servent de repères de marché séparés.</p>
+      <p>En France, les achats déclarés sont regroupés par ISIN. Une action apparaît si Euronext confirme son éligibilité au PEA. <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2385" target="_blank" rel="noopener noreferrer">Les règles du PEA</a></p>
       <p><strong>À étudier en priorité.</strong> Au moins deux acheteurs identifiés dans un même intervalle de sept jours et aucune vente hors plan signalé dans les dépôts retenus. <strong>À surveiller.</strong> Un achat à montant calculable, sans plan signalé. <strong>Signal partagé.</strong> Des achats et au moins une vente hors plan signalé sur la période.</p>
       <p>Le classement utilise les dépôts disponibles. Avant une décision, vérifie le cours actuel, la valorisation, les résultats et la dette de la société. <a href="https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/etre-un-actionnaire-individuel/etre-un-actionnaire-vigilant" target="_blank" rel="noopener noreferrer">Les critères de l’AMF</a></p>
     </details>

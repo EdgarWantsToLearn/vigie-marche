@@ -59,7 +59,9 @@ async function enrichAmf(rows, fetcher) {
 export async function getAmfFeed(fetcher = fetch, previous = []) {
   if (lastAmf && Date.now() - Date.parse(lastAmf.checkedAt) < 30_000) return lastAmf;
   for (const [accession, disclosure] of disclosureGroups(previous)) {
-    if (disclosure[0].code !== 'notice') amfDisclosures.set(accession, disclosure);
+    if (disclosure[0].code !== 'notice' && disclosure.every(row => Object.hasOwn(row, 'isin'))) {
+      amfDisclosures.set(accession, disclosure);
+    }
   }
   try {
     const response = await fetcher(amfRss, {

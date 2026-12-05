@@ -1,5 +1,6 @@
 import { amount, isLeadershipTrade, normalize } from './analysis.mjs';
 import { clusteredPurchases, companyKey } from './history.mjs';
+import { validIsin } from './isin.mjs';
 
 const dayMs = 86_400_000;
 
@@ -49,8 +50,10 @@ export function marketIdeas(rows, days = 30, now = Date.now()) {
     companies.add(key);
     if (row.code === 'P') buys++;
     else sales++;
-    if (!groups.has(key)) groups.set(key, { issuer: row.issuer, market: row.market ?? 'US', buys: [], sales: [] });
-    const group = groups.get(key);
+    if (row.market !== 'FR' || !validIsin(row.isin)) continue;
+    const instrument = key + ':' + row.isin;
+    if (!groups.has(instrument)) groups.set(instrument, { issuer: row.issuer, market: row.market, isin: row.isin, buys: [], sales: [] });
+    const group = groups.get(instrument);
     if (row.code === 'S') group.sales.push(row);
     else if (!isPlanned(row) && identifiableBuyer(row) && (amount(row) ?? 0) > 0) group.buys.push(row);
   }
