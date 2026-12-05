@@ -28,18 +28,35 @@ const exactOperation = row => JSON.stringify([companyKey(row.market ?? 'US', row
   row.date, row.code, row.shares, row.price, row.currency, normalize(row.security ?? '')]);
 
 export function withoutReplacedDuplicates(rows) {
-  const corrections = new Map();
+  if (!rows.some(row => row.correction || row.form === '4/A')) return rows;
+  const counts = new Map();
   for (const row of rows) {
-    if (!row.correction && row.form !== '4/A') continue;
     if (!row.date || !row.owner || row.shares == null || row.price == null) continue;
     const key = exactOperation(row);
-    if (!corrections.has(key) || Date.parse(corrections.get(key).published) < Date.parse(row.published)) corrections.set(key, row);
+    if (!counts.has(key)) counts.set(key, new Map());
+    const disclosures = counts.get(key);
+    const group = disclosures.get(row.accession);
+    if (group) group.rows++;
+    else disclosures.set(row.accession, { row, rows: 1 });
   }
-  return rows.filter(row => {
-    const correction = corrections.get(exactOperation(row));
-    if (!correction || correction.accession === row.accession) return true;
-    return Date.parse(correction.published) <= Date.parse(row.published);
-  });
+  const remove = new Set();
+  for (const [key, disclosures] of counts) {
+    if (disclosures.size < 2) continue;
+    const revisions = [...disclosures.values()].filter(item => item.row.correction || item.row.form === '4/A');
+    const originals = [...disclosures.values()].filter(item => !item.row.correction && item.row.form !== '4/A');
+    if (!revisions.length || originals.length !== 1) continue;
+    const [original] = originals;
+    const latest = revisions.sort((a, b) => Date.parse(b.row.published) - Date.parse(a.row.published))[0];
+    if (original.rows !== latest.rows || Date.parse(latest.row.published) <= Date.parse(original.row.published)) continue;
+    remove.add(JSON.stringify([key, original.row.accession]));
+    for (const prior of revisions.slice(1)) {
+      if (prior.rows === latest.rows && Date.parse(prior.row.published) < Date.parse(latest.row.published)) {
+        remove.add(JSON.stringify([key, prior.row.accession]));
+      }
+    }
+  }
+  if (!remove.size) return rows;
+  return rows.filter(row => !remove.has(JSON.stringify([exactOperation(row), row.accession])));
 }
 
 export function publishedWithin(rows, days, now = Date.now()) {

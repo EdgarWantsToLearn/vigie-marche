@@ -1,8 +1,9 @@
+import { disclosureGroups } from './history.mjs';
+
 const origin = 'https://www.sec.gov';
 const feedUrl = origin + '/cgi-bin/browse-edgar?action=getcurrent&type=4&owner=only&count=20&output=atom';
 const cacheDuration = 30_000;
 let lastResult;
-let inFlight;
 const documents = new Map();
 
 export const field = (xml, tag) => xml.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'))?.[1] ?? '';
@@ -102,11 +103,14 @@ async function refresh(fetcher) {
   return { rows, filings: entries.length - failures, failures, checkedAt: new Date().toISOString() };
 }
 
-export async function getFeed(fetcher = fetch) {
+export async function getFeed(fetcher = fetch, previous = []) {
   if (lastResult && Date.now() - Date.parse(lastResult.checkedAt) < cacheDuration) return lastResult;
-  inFlight ??= refresh(fetcher).then(result => (lastResult = result)).finally(() => { inFlight = undefined; });
+  for (const [accession, disclosure] of disclosureGroups(previous)) {
+    if (!documents.has(accession)) documents.set(accession, disclosure);
+  }
   try {
-    return await inFlight;
+    lastResult = await refresh(fetcher);
+    return lastResult;
   } catch (error) {
     return { ...(lastResult ?? {}), stale: true, reason: error.message };
   }

@@ -24,11 +24,18 @@ const archiveEntries = /* ARCHIVE_DATA */;
 const feeds = { FR: [], US: archiveEntries };
 const histories = { FR: [], US: [] };
 const historyStatus = { FR: 'pending', US: 'pending' };
-let historyCheckedAt = 0;
-let historyRefresh;
-const feedStatus = { FR: 'Connexion', US: 'Archives · Connexion en cours' };
+const historyCheckedAt = {};
+const historyRefresh = {};
+const mergedHistory = {};
+const responseTags = new Map();
+const feedProgress = { FR: false, US: false };
+const feedStatus = { FR: 'Connexion', US: 'Connexion' };
+const clockFormat = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short' });
+let feedLimit = 20;
 let kind = 'all';
 let pending = false;
+let followupTimer;
+let lastPrimaryView = 'transactions';
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -73,6 +80,14 @@ function tableRow(row) {
   link.rel = 'noopener noreferrer';
   link.setAttribute('aria-label', isAmf ? 'Fiche AMF ' + row.accession + ' pour ' + row.issuer : 'Dépôt SEC de ' + row.owner + ' pour ' + row.issuer);
   source.append(link);
+  for (const [cell, key, label] of [
+    [published, 'publication', 'Publication'], [issuer, 'issuer'], [owner, 'owner'],
+    [operation, 'operation'], [quantity, 'quantity', 'Quantité'], [estimate, 'amount', 'Montant estimé'],
+    [execution, 'execution', 'Exécution'], [source, 'source'],
+  ]) {
+    cell.dataset.cell = key;
+    if (label) cell.dataset.label = label;
+  }
   tr.append(published, issuer, owner, operation, quantity, estimate, execution, source);
   return tr;
 }
@@ -97,16 +112,21 @@ function render() {
     return a.currency.localeCompare(b.currency) || second - first || newestFirst(a, b);
   });
   else filtered.sort(newestFirst);
+  const activeFilters = Number($('leadership').checked) + Number(!isFrance && $('owner').value !== 'all');
+  $('filters-label').textContent = 'Plus de filtres' + (activeFilters ? ' · ' + activeFilters + ' actif' + (activeFilters > 1 ? 's' : '') : '');
   $('deposits').textContent = count.format(new Set(filtered.map(row => row.accession)).size);
   $('buys').textContent = count.format(filtered.filter(row => row.code === 'P' && isLeadershipTrade(row)).length);
   $('sales').textContent = count.format(filtered.filter(row => row.code === 'S' && isLeadershipTrade(row)).length);
   $('major').textContent = count.format(new Set(filtered.filter(row => row.major).map(row => row.owner)).size);
-  $('count').textContent = count.format(filtered.length) + ' / ' + count.format(entries.length) + ' entrées';
+  const visible = filtered.slice(0, feedLimit);
+  $('count').textContent = count.format(visible.length) + ' / ' + count.format(filtered.length) + ' opérations';
+  $('feed-more').hidden = visible.length >= filtered.length;
   if (filtered.length) {
-    $('rows').replaceChildren(...filtered.map(tableRow));
+    $('rows').replaceChildren(...visible.map(tableRow));
   } else {
     const row = document.createElement('tr');
-    const cell = node('td', !entries.length && isFrance ? 'Aucune déclaration AMF disponible pour le moment.' : 'Aucune entrée pour ces critères.', 'empty');
+    const loading = market === 'all' ? Object.values(feedStatus).some(status => status === 'Connexion') : feedStatus[market] === 'Connexion';
+    const cell = node('td', loading ? 'Chargement des derniers dépôts…' : !entries.length ? 'Aucun dépôt disponible pour le moment.' : 'Aucune opération pour ces critères.', 'empty');
     cell.colSpan = 8;
     row.append(cell);
     $('rows').replaceChildren(row);
@@ -177,7 +197,7 @@ function renderAnalysis() {
   const period = earliest ? ' · ' + (earliest === latest ? 'Publications du ' + latest : 'Publications du ' + earliest + ' au ' + latest) : '';
   const coverage = historyStatus[market] === 'pending' ? 'Récupération de l’historique'
     : historyStatus[market] === 'failed' ? 'Historique indisponible · dépôts du fil uniquement'
-      : 'Historique partiel';
+      : historyStatus[market] === 'cached' ? 'Dernier historique reçu · couverture partielle' : 'Historique partiel';
   const status = feedLabels[market] + ' · ' + coverage + period;
   const withValue = metric === 'value' ? ' · ' + operationCount(trades.filter(row => amount(row) !== null).length) + ' avec montant' : '';
   $('analysis-meta').textContent = status + ' · ' + count.format(new Set(rows.map(row => row.accession)).size) + ' dépôts affichés' + withValue;
@@ -186,29 +206,54 @@ function renderAnalysis() {
 }
 
 function getHistoryRows(market) {
+  const current = mergedHistory[market];
+  if (current?.live === feeds[market] && current.history === histories[market]) return current.rows;
   const live = feeds[market].map(row => row.market ? row : { ...row, market });
-  return withoutReplacedDuplicates(mergeDisclosures(histories[market], live));
+  const rows = withoutReplacedDuplicates(mergeDisclosures(histories[market], live));
+  mergedHistory[market] = { live: feeds[market], history: histories[market], rows };
+  return rows;
+}
+
+async function requestJson(path, timeout) {
+  const tag = responseTags.get(path);
+  const headers = tag ? { 'If-None-Match': tag } : {};
+  const response = await fetch(path, { headers, cache: 'no-store', signal: AbortSignal.timeout(timeout) });
+  if (response.status === 304) return { changed: false, checkedAt: response.headers.get('X-Vigie-Checked-At') };
+  if (!response.ok) throw new Error('Données indisponibles');
+  const data = await response.json();
+  if (!Array.isArray(data.rows)) throw new Error('Données indisponibles');
+  const newTag = response.headers.get('ETag');
+  if (newTag) responseTags.set(path, newTag);
+  return { changed: true, checkedAt: data.checkedAt, data };
+}
+
+function historyMarkets() {
+  if (location.hash === '#suivi' || panels.hasWatches()) return ['FR', 'US'];
+  if (location.hash === '#analyse') return [$('analysis-market').value];
+  const company = companyFromHash(location.hash);
+  return company ? [company.market] : [];
 }
 
 function refreshHistory(force = false) {
-  if (location.protocol === 'file:' || (!force && Date.now() - historyCheckedAt < 120000)) return;
-  historyRefresh ??= Promise.all(['FR', 'US'].map(async market => {
-    try {
-      const response = await fetch('/api/history/' + market.toLowerCase(), { signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error('Historique indisponible');
-      const data = await response.json();
-      if (!Array.isArray(data.rows)) throw new Error('Historique indisponible');
-      histories[market] = data.rows;
-      historyStatus[market] = 'ready';
-    } catch {
-      historyStatus[market] = histories[market].length ? 'ready' : 'failed';
-    }
-  })).then(() => {
-    historyCheckedAt = Date.now();
-    if (!$('analyse').hidden) renderAnalysis();
-    panels.render();
-  }).finally(() => { historyRefresh = undefined; });
-  return historyRefresh;
+  if (location.protocol === 'file:') return;
+  return Promise.all(historyMarkets().map(market => {
+    if (!force && Date.now() - (historyCheckedAt[market] ?? 0) < 120000) return;
+    historyRefresh[market] ??= (async () => {
+      try {
+        const { changed, data } = await requestJson('/api/history/' + market.toLowerCase(), 12000);
+        if (changed) histories[market] = data.rows;
+        historyStatus[market] = 'ready';
+      } catch {
+        historyStatus[market] = histories[market].length ? 'cached' : 'failed';
+      }
+    })().finally(() => {
+      historyCheckedAt[market] = Date.now();
+      delete historyRefresh[market];
+      if (!$('analyse').hidden) renderAnalysis();
+      panels.render();
+    });
+    return historyRefresh[market];
+  }));
 }
 
 function showView() {
@@ -216,6 +261,12 @@ function showView() {
   const watch = location.hash === '#suivi';
   const company = companyFromHash(location.hash);
   const transactions = !analysis && !watch && !company;
+  if (!company) lastPrimaryView = analysis ? 'analyse' : watch ? 'suivi' : 'transactions';
+  if (company) {
+    $('company-back').href = '#' + lastPrimaryView;
+    $('company-back').textContent = { analyse: 'Retour à l’analyse', suivi: 'Retour à mon suivi', transactions: 'Retour aux transactions' }[lastPrimaryView];
+  }
+  $('hero').hidden = !transactions;
   $('transaction-view').hidden = !transactions;
   $('analyse').hidden = !analysis;
   $('societe').hidden = !company;
@@ -226,6 +277,7 @@ function showView() {
   }
   panels.setCompany(company);
   panels.render(true);
+  if (transactions) render();
   if (!transactions || panels.hasWatches()) refreshHistory();
   if (analysis) {
     renderAnalysis();
@@ -235,65 +287,81 @@ function showView() {
   else if (location.hash === '#transactions') $('transactions').scrollIntoView();
 }
 
-function setStatus(market, message, live = false) {
+function setStatus(market, message, live = false, checkedAt) {
   feedStatus[market] = message;
   const nodeId = feedNodes[market];
   $(nodeId).dataset.live = String(live);
   $(nodeId + '-label').textContent = feedLabels[market] + ' · ' + message;
+  if (checkedAt) $(nodeId).title = 'Source vérifiée à ' + clockFormat.format(Date.parse(checkedAt)) + ' (heure locale)';
 }
 
 async function updateMarket(market) {
   try {
-    const result = await fetch('/api/transactions/' + market.toLowerCase(), { cache: 'no-store', signal: AbortSignal.timeout(25000) });
-    if (!result.ok) throw new Error('Flux indisponible');
-    const data = await result.json();
-    if (!Array.isArray(data.rows)) throw new Error('Flux indisponible');
-    feeds[market] = data.rows;
-    const live = !data.archive && !data.stale && !data.failures;
-    setStatus(market, data.archive ? 'Archives' : data.stale ? 'Dernier lot reçu' : data.failures ? 'Flux partiel' : 'Flux actif', live);
+    const { changed, data, checkedAt } = await requestJson('/api/transactions/' + market.toLowerCase(), 12000);
+    if (!changed) {
+      if (checkedAt) $(feedNodes[market]).title = 'Source vérifiée à ' + clockFormat.format(Date.parse(checkedAt)) + ' (heure locale)';
+      return false;
+    }
+    feedProgress[market] = Boolean(data.refreshing);
+    const rowsChanged = JSON.stringify(feeds[market]) !== JSON.stringify(data.rows);
+    if (rowsChanged) feeds[market] = data.rows;
+    const partial = data.failures || data.incompleteDetails;
+    const message = data.archive ? 'Archives' : data.stale && data.rows.length ? 'Dernier lot'
+      : data.stale ? (data.refreshing ? 'Connexion' : 'Indisponible') : partial ? 'Données partielles' : 'Flux actif';
+    setStatus(market, message, !data.archive && !data.stale && !partial, checkedAt);
+    return rowsChanged;
   } catch {
-    setStatus(market, 'Flux indisponible');
-  } finally {
-    render();
-    if (!$('analyse').hidden) renderAnalysis();
-    panels.render();
+    feedProgress[market] = false;
+    setStatus(market, feeds[market].length ? 'Dernier lot' : 'Indisponible');
+    return false;
   }
 }
 
-async function update(forceHistory = false) {
+async function update(forceHistory = false, retries = 4) {
   if (pending) return;
   pending = true;
   $('refresh').disabled = true;
   $('analysis-refresh').disabled = true;
   $('watch-refresh').disabled = true;
   try {
-    await Promise.all(['FR', 'US'].map(updateMarket));
-    if (forceHistory || location.hash.startsWith('#societe') || location.hash === '#analyse' || location.hash === '#suivi' || panels.hasWatches()) {
-      await refreshHistory(forceHistory === true);
+    const firstCheck = Object.values(feedStatus).includes('Connexion');
+    const changed = await Promise.all(['FR', 'US'].map(updateMarket));
+    if (firstCheck || changed.some(Boolean)) {
+      if (!$('transaction-view').hidden) render();
+      if (!$('analyse').hidden) renderAnalysis();
+      panels.render();
     }
-    $('recency').textContent = 'Vérification à ' + new Date().toLocaleTimeString('fr-FR') + ' (heure locale)';
+    await refreshHistory(forceHistory);
+    $('recency').textContent = 'Dernier contrôle à ' + clockFormat.format(Date.now()) + ' (heure locale)';
   } finally {
     pending = false;
     $('refresh').disabled = false;
     $('analysis-refresh').disabled = false;
     $('watch-refresh').disabled = false;
   }
+  clearTimeout(followupTimer);
+  if (retries > 0 && Object.values(feedProgress).some(Boolean) && !document.hidden) {
+    followupTimer = setTimeout(() => { if (!document.hidden) update(false, retries - 1); }, 2500);
+  }
+}
+
+function filterChanged() {
+  feedLimit = 20;
+  render();
 }
 
 tabs.forEach(button => button.addEventListener('click', () => {
   kind = button.dataset.kind;
   tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
-  render();
+  filterChanged();
 }));
-$('query').addEventListener('input', render);
-$('market').addEventListener('change', render);
-$('leadership').addEventListener('change', render);
-$('owner').addEventListener('change', render);
-$('order').addEventListener('change', render);
-$('refresh').addEventListener('click', update);
+$('query').addEventListener('input', filterChanged);
+for (const id of ['market', 'leadership', 'owner', 'order']) $(id).addEventListener('change', filterChanged);
+$('feed-more').addEventListener('click', () => { feedLimit += 20; render(); });
+$('refresh').addEventListener('click', () => update());
 const panels = createPanels({ getRows: getHistoryRows, tableRow, formatCurrency, refresh: () => update(true) });
 $('analysis-refresh').addEventListener('click', () => update(true));
-$('analysis-market').addEventListener('change', renderAnalysis);
+$('analysis-market').addEventListener('change', () => { renderAnalysis(); refreshHistory(); });
 $('analysis-metric').addEventListener('change', renderAnalysis);
 $('analysis-days').addEventListener('change', renderAnalysis);
 window.addEventListener('hashchange', showView);

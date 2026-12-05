@@ -49,6 +49,7 @@ function select(options, selected) {
 export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   let watches = loadWatches();
   let currentCompany = null;
+  let companyLimit = 20;
   let watchAlerts = [];
 
   function watchFor(market, issuer) {
@@ -95,7 +96,10 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       ? buyers + ' déclarants différents ont signalé un achat dans un même intervalle de 7 jours, selon les dates d’exécution.'
       : 'Les achats et ventes des dirigeants sont comptés ci-dessus. Les autres opérations restent visibles dans le tableau.';
     const body = $('company-rows');
-    if (rows.length) body.replaceChildren(...rows.slice(0, 100).map(tableRow));
+    const visible = rows.slice(0, companyLimit);
+    $('company-count').textContent = visible.length + ' / ' + rows.length + ' opérations';
+    $('company-more').hidden = visible.length === rows.length;
+    if (rows.length) body.replaceChildren(...visible.map(tableRow));
     else {
       const tr = make('tr', '');
       const td = make('td', 'Aucun dépôt enregistré pour cette société sur la période choisie.', 'empty');
@@ -224,7 +228,14 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   $('company-follow').addEventListener('click', () => {
     if (currentCompany) toggleWatch(currentCompany.market, currentCompany.issuer);
   });
-  $('company-days').addEventListener('change', () => { if (currentCompany) renderCompany(currentCompany); });
+  $('company-days').addEventListener('change', () => {
+    companyLimit = 20;
+    if (currentCompany) renderCompany(currentCompany);
+  });
+  $('company-more').addEventListener('click', () => {
+    companyLimit += 20;
+    if (currentCompany) renderCompany(currentCompany);
+  });
   $('watch-search').addEventListener('input', renderSearch);
   $('watch-refresh').addEventListener('click', refresh);
   $('watch-read').addEventListener('click', () => {
@@ -240,7 +251,10 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
 
   return {
     render: renderCurrent,
-    setCompany(company) { currentCompany = company; },
+    setCompany(company) {
+      if (currentCompany?.market !== company?.market || currentCompany?.issuer !== company?.issuer) companyLimit = 20;
+      currentCompany = company;
+    },
     hasWatches: () => watches.length > 0,
   };
 }

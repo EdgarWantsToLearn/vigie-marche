@@ -39,3 +39,10 @@ export async function readHistory(db, market) {
   const seed = initialHistory[market]?.length ? initialHistory[market] : [];
   return { rows: publishedWithin(mergeDisclosures(seed, records, recentInMemory[market]), 90), storage, sampled: true };
 }
+
+export async function readLatestSaved(db, market) {
+  const result = await db.prepare(
+    'SELECT payload FROM vigie_disclosures WHERE market = ?1 ORDER BY published DESC LIMIT 20'
+  ).bind(market).all();
+  return result.results.flatMap(record => JSON.parse(record.payload));
+}

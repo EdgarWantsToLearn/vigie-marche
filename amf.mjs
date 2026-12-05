@@ -1,11 +1,10 @@
 import { blocks, decode, field } from './edgar.mjs';
-import { extractText } from 'unpdf';
 import { readAmfDisclosure } from './amf-disclosure.mjs';
+import { disclosureGroups } from './history.mjs';
 
 const amfOrigin = 'https://bdif.amf-france.org';
 const amfRss = amfOrigin + '/back/api/v1/rss?lang=fr&typesInfo=DD';
 let lastAmf;
-let pendingAmf;
 const amfDisclosures = new Map();
 
 export function readAmfEntries(xml) {
@@ -32,6 +31,7 @@ export function readAmfEntries(xml) {
 async function enrichAmf(rows, fetcher) {
   const missing = rows.filter(row => !amfDisclosures.has(row.id));
   if (missing.length) {
+    const { extractText } = await import('unpdf');
     const query = new URLSearchParams({ TypesInformation: 'DD', From: '0', Size: String(missing.length) });
     for (const row of missing) query.append('Numeros', row.id);
     const response = await fetcher(amfOrigin + '/back/api/v1/informations?' + query, {
@@ -56,9 +56,12 @@ async function enrichAmf(rows, fetcher) {
   }
 }
 
-export async function getAmfFeed(fetcher = fetch) {
+export async function getAmfFeed(fetcher = fetch, previous = []) {
   if (lastAmf && Date.now() - Date.parse(lastAmf.checkedAt) < 30_000) return lastAmf;
-  pendingAmf ??= (async () => {
+  for (const [accession, disclosure] of disclosureGroups(previous)) {
+    if (disclosure[0].code !== 'notice') amfDisclosures.set(accession, disclosure);
+  }
+  try {
     const response = await fetcher(amfRss, {
       headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
       signal: AbortSignal.timeout(6500),
@@ -70,12 +73,9 @@ export async function getAmfFeed(fetcher = fetch) {
       const operations = amfDisclosures.get(row.id);
       return operations?.length ? operations : [row];
     });
-    lastAmf = { rows, checkedAt: new Date().toISOString() };
+    lastAmf = { rows, incompleteDetails: rows.some(row => row.code === 'notice'), checkedAt: new Date().toISOString() };
     return lastAmf;
-  })().finally(() => { pendingAmf = undefined; });
-  try {
-    return await pendingAmf;
-  } catch {
-    return { ...(lastAmf ?? {}), stale: true };
+  } catch (error) {
+    return { ...(lastAmf ?? {}), stale: true, reason: error.message };
   }
 }
