@@ -17,3 +17,5 @@ Ouvrez [Vigie Marché en local](http://127.0.0.1:4178). Le serveur consulte les 
 ## Couverture
 
 Le fil présente les dernières déclarations reçues. Le volet AMF lit les PDF publics lorsque leur texte permet d’identifier la nature, la date et les détails de l’opération. La fiche AMF donne accès au document original. Le volet SEC couvre certaines opérations de dirigeants, d’administrateurs et de grands actionnaires aux États-Unis. Les achats et les ventes y portent respectivement les codes P et S. Le filtre dédié sélectionne les achats et ventes d’actions pour lesquels le dépôt permet d’établir une fonction dirigeante ou un rôle d’administrateur.
+
+L’onglet Analyse classe séparément les acheteurs et les vendeurs de chaque marché. Le classement cumule les opérations par déclarant et société sur les derniers dépôts chargés. Le tri par montant exclut les lignes sans montant calculable et établit un classement distinct pour chaque devise.
