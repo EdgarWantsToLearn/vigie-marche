@@ -79,7 +79,7 @@ function tableRow(row) {
   if (!row.approximateTime) published.append(node('small', format.time.format(timestamp) + ' ' + format.city));
   const issuer = document.createElement('td');
   const company = node('a', isAmf ? row.issuer : row.ticker || row.issuer, 'issuer-link' + (isAmf ? '' : ' ticker'));
-  company.href = companyPath(isAmf ? 'FR' : 'US', row.issuer);
+  company.href = companyPath(isAmf ? 'FR' : 'US', row.issuer, row.isin);
   company.setAttribute('aria-label', 'Fiche société ' + row.issuer);
   if (isAmf) issuer.append(company, node('small', row.accession));
   else issuer.append(company, node('small', row.issuer));

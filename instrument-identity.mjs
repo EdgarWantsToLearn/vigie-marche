@@ -1,5 +1,6 @@
 import { validIsin } from './isin.mjs';
 import { normalize } from './analysis.mjs';
+import { companyTrades } from './history.mjs';
 
 const euronext = [
   ['FR0000130809', 'GLE', 'Société Générale'],
@@ -72,4 +73,13 @@ export function resolveInstrument(input = {}) {
     status: 'verified',
     instrument: { ...identity, verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' },
   };
+}
+
+export function companyInstrument(rows, company) {
+  if (!company || company.market !== 'FR') return null;
+  const identifiers = new Set(companyTrades(rows, company.market, company.issuer)
+    .map(row => row.isin).filter(isin => typeof isin === 'string' && validIsin(isin)));
+  if (company.isin ? !identifiers.has(company.isin) : identifiers.size !== 1) return null;
+  const isin = company.isin ?? [...identifiers][0];
+  return resolveInstrument({ isin }).instrument ?? null;
 }

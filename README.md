@@ -10,3 +10,5 @@ Ce dépôt réunit le suivi des déclarations d’initiés et les outils d’ana
 Vigie Marché utilise Node.js. Finance Dashboard utilise Python et Streamlit. Chaque application dispose de ses propres instructions de configuration et de lancement.
 
 Les correspondances entre titres, l’API locale et les exports sont décrits dans le [guide de préparation](PREPARATION-INTEGRATION.md).
+
+Le [guide de l’essai local](TEST-FUSION.md) permet de lancer la première fiche société unifiée.

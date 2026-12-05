@@ -1,18 +1,24 @@
 import { amount, isLeadershipTrade, normalize } from './analysis.mjs';
 import { clusteredPurchases, companyKey, companyTrades, matchingAlerts, publishedWithin } from './history.mjs';
 import { watchSnapshot, watchStorage } from './watch-export.mjs';
+import { validIsin } from './isin.mjs';
+import { companyInstrument } from './instrument-identity.mjs';
+import { renderCompanyMarket } from './company-market-panel.js';
 
 const $ = id => document.getElementById(id);
 const make = (name, value, className) => Object.assign(document.createElement(name), { textContent: value, className: className ?? '' });
 const labels = { FR: 'France · AMF', US: 'États-Unis · SEC' };
 const displayDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
-export const companyPath = (market, issuer) => '#societe/' + market + '/' + encodeURIComponent(issuer);
+export const companyPath = (market, issuer, isin) => '#societe/' + market + '/' + encodeURIComponent(issuer) +
+  (market === 'FR' && typeof isin === 'string' && validIsin(isin) ? '/' + isin : '');
 
 export function companyFromHash(hash) {
-  const found = hash.match(/^#societe\/(FR|US)\/([^/]{1,600})$/);
+  const found = hash.match(/^#societe\/(FR|US)\/([^/]{1,600})(?:\/([A-Z]{2}[A-Z0-9]{9}\d))?$/);
   if (!found) return null;
-  try { return { market: found[1], issuer: decodeURIComponent(found[2]) }; }
+  const [, market, issuer, isin] = found;
+  if (isin && (market !== 'FR' || !validIsin(isin))) return null;
+  try { return { market, issuer: decodeURIComponent(issuer), ...(isin && { isin }) }; }
   catch { return null; }
 }
 
@@ -76,9 +82,12 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   }
 
   function renderCompany(company) {
-    const { market, issuer } = company;
+    const { market, issuer, isin } = company;
     const days = Number($('company-days').value);
-    const rows = publishedWithin(companyTrades(getRows(market), market, issuer), days);
+    const marketRows = getRows(market);
+    const filings = companyTrades(marketRows, market, issuer);
+    const rows = publishedWithin(isin ? filings.filter(row => row.isin === isin) : filings, days);
+    renderCompanyMarket(companyInstrument(marketRows, company));
     const leadership = rows.filter(isLeadershipTrade);
     const buyers = clusteredPurchases(leadership);
     const planned = leadership.filter(row => row.planned || row.equityPlan).length;
@@ -87,7 +96,7 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     $('company-title').textContent = issuer;
     $('company-follow').textContent = following ? 'Ne plus suivre' : 'Suivre cette société';
     $('company-follow').setAttribute('aria-pressed', String(following));
-    $('company-meta').textContent = labels[market] + ' · ' + new Set(rows.map(row => row.accession)).size +
+    $('company-meta').textContent = labels[market] + (isin ? ' · ' + isin : '') + ' · ' + new Set(rows.map(row => row.accession)).size +
       ' dépôts enregistrés · période basée sur la publication';
     $('company-cards').replaceChildren(companyStat('Achats d’actions', leadership.filter(row => row.code === 'P').length),
       companyStat('Ventes d’actions', leadership.filter(row => row.code === 'S').length),
@@ -288,7 +297,11 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   return {
     render: renderCurrent,
     setCompany(company) {
-      if (currentCompany?.market !== company?.market || currentCompany?.issuer !== company?.issuer) companyLimit = 20;
+      if (currentCompany?.market !== company?.market || currentCompany?.issuer !== company?.issuer ||
+          currentCompany?.isin !== company?.isin) {
+        companyLimit = 20;
+        if (!company) renderCompanyMarket(null);
+      }
       currentCompany = company;
     },
     hasWatches: () => watches.length > 0,

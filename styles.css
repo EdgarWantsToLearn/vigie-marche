@@ -69,3 +69,18 @@ button[aria-disabled="true"]{opacity:.6;cursor:wait}
 .funds-comparison{margin-top:16px}
 @media(max-width:760px){#funds-results{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:430px){.mast nav{flex-wrap:wrap;justify-content:flex-end;gap:6px 9px}}
+.company-market{margin:0 0 16px;padding:clamp(12px,2vw,20px)}
+.company-market h2,.company-pea h3{margin:0;font-size:17px}
+.company-market .view-note{margin:6px 0}
+.company-market #company-market-status:empty{display:none}
+.company-market-price{margin:10px 0 4px;font-size:clamp(1.3rem,3vw,1.9rem);font-variant-numeric:tabular-nums}
+.company-market figure{margin:12px 0}
+.market-chart{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px}
+.market-chart svg{display:block;width:100%;height:clamp(120px,24vw,220px);overflow:visible}
+.market-chart-prices,.market-chart-dates{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.market-chart-prices{flex-direction:column;text-align:right}
+.market-chart-dates{grid-column:2;flex-wrap:wrap;gap:4px 12px}
+.market-chart-grid{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.market-chart-series{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.company-pea{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.company-market .source{white-space:normal;overflow-wrap:anywhere}

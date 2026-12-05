@@ -111,7 +111,7 @@ function candidateCard(item, formatCurrency, eligibility) {
   const published = Date.parse(item.latest.published);
   const dates = 'Dernier achat exécuté le ' + execution + (Number.isFinite(published) ? ' · Dépôt publié le ' + dateFormat.format(published) : '');
   const evidence = make('div', '', 'ideas-split idea-evidence');
-  const company = Object.assign(make('a', 'Fiche société', 'button active-button'), { href: companyPath(item.market, item.issuer) });
+  const company = Object.assign(make('a', 'Fiche société', 'button active-button'), { href: companyPath(item.market, item.issuer, item.isin) });
   evidence.append(company);
   if (item.latest.source) evidence.append(sourceLink('Dépôt du dernier achat · ' + feedNames[item.market], item.latest.source));
   evidence.append(sourceLink('Source PEA · ' + (eligibility.provider ?? 'Euronext'), eligibility.source));
