@@ -45,6 +45,7 @@ export function readAmfDisclosure(raw, record) {
   const text = raw.replace(/[\u00a0\u202f]/g, ' ').replace(/\r/g, '');
   const owner = text.match(/^PERSONNE [ÉE]TROITEMENT LI[ÉE]E\s*:\s*([\s\S]*?)\nNOTIFICATION\b/im)?.[1].trim().replace(/\s+/g, ' ');
   const firstFrenchPage = text.split(/^\s*NAME\s*\/\s*POSITION\b/im)[0];
+  const correction = /^NOTIFICATION INITIALE\s*\/\s*MODIFICATION\s*:\s*(?:modification|rectification|notification rectificative)\b/im.test(firstFrenchPage);
   const sections = firstFrenchPage.split(/^\s*DATE DE LA TRANSACTION\s*:\s*/im).slice(1);
   const role = owner ? disclosedRole(owner) : '';
   return sections.flatMap((section, index) => {
@@ -63,7 +64,7 @@ export function readAmfDisclosure(raw, record) {
     return [{
       ...record, id: record.id + ':' + index, owner: owner ?? '', role,
       leadership: role.includes('Dirigeant') || role.includes('Administrateur'),
-      date: executionDate, code, nature, security, isShare, equityPlan,
+      date: executionDate, code, nature, security, isShare, equityPlan, correction,
       price: Number.isFinite(price) ? price : null,
       shares: Number.isFinite(shares) ? shares : null, currency,
     }];

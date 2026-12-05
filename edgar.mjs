@@ -55,7 +55,7 @@ export function readTransactions(submission, entry) {
     const security = value(trade, 'securityTitle');
     const isShare = /\b(?:shares?|stocks?|actions?)\b/i.test(security) && !/\b(?:rights?|options?|warrants?|units?|convertible)\b/i.test(security);
     return [{
-      ...entry, id: entry.accession + ':' + index, form, code, date,
+      ...entry, id: entry.accession + ':' + index, form, code, date, correction: form === '4/A',
       ticker: decode(field(issuer, 'issuerTradingSymbol')),
       issuer: decode(field(issuer, 'issuerName')),
       owner: names.join(' / ') || 'Déclarant non renseigné',
