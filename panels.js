@@ -137,16 +137,25 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     const minimum = Object.assign(make('input', ''), { type: 'number', min: '0', step: '1', placeholder: 'Sans minimum', value: watch.minimum || '' });
     const currency = select([['EUR', 'EUR'], ['USD', 'USD'], ['GBP', 'GBP'], ['CHF', 'CHF']], watch.currency);
     controls.append(field('Opérations à surveiller', side), field('Montant minimum', minimum), field('Devise du minimum', currency));
+    const savedRule = make('p', '', 'watch-empty');
+    const showRule = () => {
+      const direction = { all: 'Achats et ventes', P: 'Achats seulement', S: 'Ventes seulement' }[watch.side];
+      savedRule.textContent = direction + (watch.minimum ? ' à partir de ' + formatCurrency(watch.minimum, watch.currency) : ' · sans minimum');
+    };
     const update = () => {
       watch.side = side.value;
-      watch.minimum = Number.isFinite(minimum.valueAsNumber) ? Math.max(0, minimum.valueAsNumber) : 0;
+      const threshold = Number(minimum.value);
+      watch.minimum = Number.isFinite(threshold) ? Math.max(0, threshold) : 0;
       watch.currency = currency.value;
       persist();
+      showRule();
       recalculateAlerts();
       renderAlerts();
     };
-    for (const control of [side, minimum, currency]) control.addEventListener('change', update);
-    details.append(controls);
+    for (const control of [side, currency]) control.addEventListener('change', update);
+    minimum.addEventListener('input', update);
+    showRule();
+    details.append(controls, savedRule);
     return details;
   }
 
