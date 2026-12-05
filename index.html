@@ -19,7 +19,7 @@
 @media(max-width:850px){.wrap{width:calc(100% - 36px)}.hero{padding-top:35px}.tools input{width:100%}.tools label.search{width:100%}.stat{padding:15px}.stat strong{font-size:22px}}
 @media(max-width:520px){.mast .wrap{height:60px}.mast nav{gap:0}.mast nav a:first-child{display:none}.hero{padding-top:29px}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.feed-top{align-items:flex-start;flex-direction:column}.foot{align-items:flex-start;flex-direction:column}}
 .hero{isolation:isolate}[hidden]{display:none!important}
-.sync{flex-wrap:wrap}.markets{border-color:#405245!important}.feed-note{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 12px}.board[data-market="FR"] .sec-only,.stats[data-market="FR"] .sec-only{display:none}.board[data-market="FR"] table{min-width:540px}
+.sync{flex-wrap:wrap}.markets{border-color:#405245!important}.feed-note{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 12px}.leadership-filter{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 10px;background:#243428;border:1px solid #405245;border-radius:8px;font-size:14px;cursor:pointer}.leadership-filter input{accent-color:var(--green);width:16px;min-height:0;margin:0;padding:0}
 </style>
 </head>
 <body>
@@ -28,20 +28,21 @@
   <section class="hero"><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1>Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
   <section class="stats" id="stats" aria-label="Résumé du lot affiché">
     <div class="stat"><small>DÉPÔTS AFFICHÉS</small><strong id="deposits">—</strong></div>
-    <div class="stat sec-only"><small>ACHATS DÉCLARÉS · SEC</small><strong class="buy-text" id="buys">—</strong></div>
-    <div class="stat sec-only"><small>VENTES DÉCLARÉES · SEC</small><strong class="sell-text" id="sales">—</strong></div>
-    <div class="stat sec-only"><small>GRANDS ACTIONNAIRES · SEC</small><strong id="major">—</strong></div>
+    <div class="stat"><small>ACHATS D’ACTIONS · DIRIGEANTS</small><strong class="buy-text" id="buys">—</strong></div>
+    <div class="stat"><small>VENTES D’ACTIONS · DIRIGEANTS</small><strong class="sell-text" id="sales">—</strong></div>
+    <div class="stat" id="major-stat"><small>GRANDS ACTIONNAIRES · SEC</small><strong id="major">—</strong></div>
   </section>
   <section id="transactions" aria-labelledby="feed-title">
     <div class="feed-top"><h2 id="feed-title">Derniers dépôts</h2><div class="sync"><span class="state" id="amf-state" role="status"><span class="dot" aria-hidden="true"></span><span id="amf-state-label">AMF · Connexion</span></span><span class="state" id="state" role="status"><span class="dot" aria-hidden="true"></span><span id="state-label">SEC · Connexion</span></span><button class="button" type="button" id="refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div></div>
-    <p class="feed-note" id="amf-note">Pour les dépôts français, les détails de l’opération figurent dans le document joint à la fiche AMF.</p>
+    <p class="feed-note">Un achat peut traduire la confiance d’un dirigeant. Une vente peut répondre à un plan prévu, à un besoin de liquidités ou à une diversification. Le contexte du dépôt aide à interpréter l’opération.</p>
     <div class="board" id="board">
       <div class="tools">
         <div class="filters">
           <label><span class="sr">Marché</span><select id="market" class="markets"><option value="all">Tous les marchés</option><option value="FR">France · AMF</option><option value="US">États-Unis · SEC</option></select></label>
+          <label class="leadership-filter"><input type="checkbox" id="leadership">Achats et ventes d’actions des dirigeants et administrateurs</label>
           <div class="tabs sec-only" role="group" aria-label="Type d’opération SEC"><button type="button" data-kind="all" aria-pressed="true">Toutes</button><button type="button" data-kind="P" aria-pressed="false">Achats</button><button type="button" data-kind="S" aria-pressed="false">Ventes</button><button type="button" data-kind="other" aria-pressed="false">Autres</button></div>
-          <label class="sec-only"><span class="sr">Type de déclarant</span><select id="owner"><option value="all">Tous les déclarants</option><option value="major">Grands actionnaires</option></select></label>
-          <label class="sec-only"><span class="sr">Tri</span><select id="order"><option value="latest">Derniers dépôts</option><option value="amount">Montant décroissant</option></select></label>
+          <label id="owner-filter"><span class="sr">Type de déclarant</span><select id="owner"><option value="all">Tous les déclarants</option><option value="major">Grands actionnaires SEC</option></select></label>
+          <label><span class="sr">Tri</span><select id="order"><option value="latest">Derniers dépôts</option><option value="amount">Montant par devise</option></select></label>
         </div>
         <label class="search"><span class="sr">Rechercher</span><input id="query" type="search" placeholder="Rechercher un titre ou un déclarant"></label>
       </div>
@@ -51,7 +52,7 @@
       <div class="foot"><span id="count" aria-live="polite"></span><span id="recency">Dates de dépôt affichées en heure de New York.</span></div>
     </div>
   </section>
-  <details class="method" id="sources"><summary>Sources, couverture et délais</summary><p>Le site vérifie les deux flux toutes les 30 secondes tant que l’onglet est visible.</p><p><strong>France.</strong> Le flux BDIF signale les nouvelles déclarations des dirigeants et des personnes qui leur sont liées. Elles sont transmises à l’AMF dans les trois jours ouvrés suivant la transaction. La fiche AMF donne accès au document original. Les heures de publication françaises sont affichées en heure de Paris.</p><p><strong>États-Unis.</strong> Les formulaires 4 et 4/A couvrent certaines opérations déclarées par les dirigeants, administrateurs et grands actionnaires, généralement sous deux jours ouvrés. Le tableau affiche les opérations sur titres non dérivés. Les achats et les ventes correspondent aux codes P et S. Le montant estimé est la quantité multipliée par le prix déclaré. Les heures de publication américaines sont affichées en heure de New York.</p><p><a href="https://bdif.amf-france.org/fr?typesInformation=DD" target="_blank" rel="noopener noreferrer">Consulter la BDIF</a> · <a href="https://www.amf-france.org/fr/formulaires-et-declarations/societes-cotees-et-operations-financieres/declarations-des-dirigeants" target="_blank" rel="noopener noreferrer">Règles de déclaration AMF</a> · <a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">Consulter EDGAR</a></p></details>
+  <details class="method" id="sources"><summary>Sources, couverture et délais</summary><p>Le site vérifie les deux flux toutes les 30 secondes tant que l’onglet est visible. Le filtre dirigeants couvre aussi les administrateurs. Les attributions, dons, exercices d’options et souscriptions ont leurs propres libellés.</p><p><strong>France.</strong> Le site lit les PDF publics de la BDIF. Il identifie les acquisitions d’actions à prix positif lorsque le formulaire indique qu’elles sont sans lien avec un plan d’actions. Les ventes et les liens avec un plan sont repris selon la déclaration. En cas de lecture incomplète, la fiche AMF reste accessible. Les déclarations sont transmises sous trois jours ouvrés. Les heures sont affichées en heure de Paris.</p><p><strong>États-Unis.</strong> Les formulaires 4 et 4/A couvrent certaines opérations déclarées par les dirigeants, administrateurs et grands actionnaires, généralement sous deux jours ouvrés. Le tableau affiche les opérations sur titres non dérivés. Les achats et les ventes correspondent aux codes P et S. La mention du plan 10b5-1 provient du dépôt. Les heures sont affichées en heure de New York.</p><p>Le montant estimé est la quantité multipliée par le prix déclaré. Le tri par montant regroupe les lignes par devise.</p><p><a href="https://bdif.amf-france.org/fr?typesInformation=DD" target="_blank" rel="noopener noreferrer">Consulter la BDIF</a> · <a href="https://www.amf-france.org/fr/formulaires-et-declarations/societes-cotees-et-operations-financieres/declarations-des-dirigeants" target="_blank" rel="noopener noreferrer">Règles de déclaration AMF</a> · <a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">Consulter EDGAR</a></p></details>
 </main>
 <script type="module">/* CLIENT_CODE */</script>
 </body>

@@ -2,6 +2,7 @@ function filing(cik, accession, published, ticker, issuer, owner, role, major, t
   const source = 'https://www.sec.gov/Archives/edgar/data/' + cik + '/' + accession.replaceAll('-', '') + '/' + accession + '-index.htm';
   return trades.map(([date, code, shares, price], index) => ({
     accession, id: accession + ':' + index, source, published, ticker, issuer, owner, role, major, date, code, shares, price, form: '4', security: 'Actions ordinaires',
+    leadership: /Dirigeant|Administrateur/.test(role), isShare: true, currency: 'USD',
   }));
 }
 

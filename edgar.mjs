@@ -44,18 +44,23 @@ export function readTransactions(submission, entry) {
     owners.some(owner => integer(owner, 'isOfficer')) && 'Dirigeant',
     owners.some(owner => integer(owner, 'isDirector')) && 'Administrateur',
   ].filter(Boolean);
+  const leadership = owners.length > 0 && owners.every(owner => integer(owner, 'isOfficer') || integer(owner, 'isDirector'));
+  const officerTitle = owners.length === 1 ? decode(field(owners[0], 'officerTitle')) : '';
+  const planned = integer(xml, 'aff10b5One');
   const form = decode(field(xml, 'documentType')) || '4';
   return blocks(xml, 'nonDerivativeTransaction').flatMap((trade, index) => {
     const code = decode(field(trade, 'transactionCode'));
     const date = value(trade, 'transactionDate');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+    const security = value(trade, 'securityTitle');
+    const isShare = /\b(?:shares?|stocks?|actions?)\b/i.test(security) && !/\b(?:rights?|options?|warrants?|units?|convertible)\b/i.test(security);
     return [{
       ...entry, id: entry.accession + ':' + index, form, code, date,
       ticker: decode(field(issuer, 'issuerTradingSymbol')),
       issuer: decode(field(issuer, 'issuerName')),
       owner: names.join(' / ') || 'Déclarant non renseigné',
-      role: roles.join(' · ') || 'Autre déclarant',
-      major, security: value(trade, 'securityTitle'),
+      role: (owners.length > 1 ? ['Dépôt conjoint', ...roles] : roles).join(' · ') || 'Autre déclarant',
+      major, security, leadership, officerTitle, planned, isShare, currency: 'USD',
       shares: numeric(value(trade, 'transactionShares')),
       price: numeric(value(trade, 'transactionPricePerShare')),
     }];

@@ -5,5 +5,9 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "unpdf": "2.2.3"
   }
 }

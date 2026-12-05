@@ -1,9 +1,12 @@
 import { blocks, decode, field } from './edgar.mjs';
+import { extractText } from 'unpdf';
+import { readAmfDisclosure } from './amf-disclosure.mjs';
 
 const amfOrigin = 'https://bdif.amf-france.org';
 const amfRss = amfOrigin + '/back/api/v1/rss?lang=fr&typesInfo=DD';
 let lastAmf;
 let pendingAmf;
+const amfDisclosures = new Map();
 
 export function readAmfEntries(xml) {
   if (!/<rss[\s>]/i.test(xml)) throw new Error('Format du flux BDIF inattendu.');
@@ -26,6 +29,33 @@ export function readAmfEntries(xml) {
   return [...entries.values()].sort((a, b) => b.published.localeCompare(a.published)).slice(0, 20);
 }
 
+async function enrichAmf(rows, fetcher) {
+  const missing = rows.filter(row => !amfDisclosures.has(row.id));
+  if (missing.length) {
+    const query = new URLSearchParams({ TypesInformation: 'DD', From: '0', Size: String(missing.length) });
+    for (const row of missing) query.append('Numeros', row.id);
+    const response = await fetcher(amfOrigin + '/back/api/v1/informations?' + query, {
+      headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(4500),
+    });
+    if (!response.ok) throw new Error('Détails AMF HTTP ' + response.status);
+    const data = await response.json();
+    const details = new Map(data.result.map(item => [item.numero, item.documents.find(document => document.accessible)]));
+    for (let cursor = 0; cursor < missing.length; cursor += 5) {
+      await Promise.allSettled(missing.slice(cursor, cursor + 5).map(async row => {
+        const path = details.get(row.id)?.path;
+        if (!path || !/^\d{4}\/\d{4}DD\d+\/[A-F0-9]+\.pdf$/i.test(path)) return;
+        const document = await fetcher(amfOrigin + '/back/api/v1/documents/' + path, { signal: AbortSignal.timeout(3500) });
+        if (!document.ok) return;
+        const bytes = await document.arrayBuffer();
+        if (bytes.byteLength > 4_000_000) return;
+        const { text } = await extractText(new Uint8Array(bytes), { mergePages: true });
+        amfDisclosures.set(row.id, readAmfDisclosure(text, row));
+        if (amfDisclosures.size > 200) amfDisclosures.delete(amfDisclosures.keys().next().value);
+      }));
+    }
+  }
+}
+
 export async function getAmfFeed(fetcher = fetch) {
   if (lastAmf && Date.now() - Date.parse(lastAmf.checkedAt) < 30_000) return lastAmf;
   pendingAmf ??= (async () => {
@@ -34,7 +64,12 @@ export async function getAmfFeed(fetcher = fetch) {
       signal: AbortSignal.timeout(6500),
     });
     if (!response.ok) throw new Error('BDIF HTTP ' + response.status);
-    const rows = readAmfEntries(await response.text());
+    const filings = readAmfEntries(await response.text());
+    try { await enrichAmf(filings, fetcher); } catch { /* The notice remains available even when its PDF cannot be read. */ }
+    const rows = filings.flatMap(row => {
+      const operations = amfDisclosures.get(row.id);
+      return operations?.length ? operations : [row];
+    });
     lastAmf = { rows, checkedAt: new Date().toISOString() };
     return lastAmf;
   })().finally(() => { pendingAmf = undefined; });
