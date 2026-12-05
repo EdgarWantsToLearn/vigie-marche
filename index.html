@@ -10,18 +10,23 @@
 /* PAGE_STYLE */
 </head>
 <body>
-<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
-<main class="wrap" id="haut">
-  <section class="hero" id="hero"><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1>Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
+<a class="skip-link" id="skip-link" href="#haut">Aller au contenu principal</a>
+<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#fonds" id="funds-nav">Fonds</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
+<main class="wrap" id="haut" tabindex="-1">
+  <section class="hero" id="hero"><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1 id="transactions-title" tabindex="-1">Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
   <div id="transaction-view">
-  <section class="stats" id="stats" aria-label="Résumé du lot affiché">
-    <div class="stat"><small>DÉPÔTS AFFICHÉS</small><strong id="deposits">—</strong></div>
+  <section class="stats" id="stats" aria-label="Résumé des résultats filtrés">
+    <div class="stat"><small>DÉPÔTS CORRESPONDANTS</small><strong id="deposits">—</strong></div>
     <div class="stat"><small>ACHATS D’ACTIONS · DIRIGEANTS</small><strong class="buy-text" id="buys">—</strong></div>
     <div class="stat"><small>VENTES D’ACTIONS · DIRIGEANTS</small><strong class="sell-text" id="sales">—</strong></div>
     <div class="stat" id="major-stat"><small>GRANDS ACTIONNAIRES · SEC</small><strong id="major">—</strong></div>
   </section>
   <section id="transactions" aria-labelledby="feed-title">
-    <div class="feed-top"><h2 id="feed-title">Derniers dépôts</h2><div class="sync"><span class="state" id="amf-state" role="status"><span class="dot" aria-hidden="true"></span><span id="amf-state-label">AMF · Connexion</span></span><span class="state" id="state" role="status"><span class="dot" aria-hidden="true"></span><span id="state-label">SEC · Connexion</span></span><button class="button" type="button" id="refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div></div>
+    <div class="feed-top"><h2 id="feed-title" tabindex="-1">Derniers dépôts</h2><div class="sync"><span class="state" id="amf-state" role="status"><span class="dot" aria-hidden="true"></span><span id="amf-state-label">AMF · Connexion</span></span><span class="state" id="state" role="status"><span class="dot" aria-hidden="true"></span><span id="state-label">SEC · Connexion</span></span><button class="button" type="button" id="refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div></div>
+    <ul class="source-recency" aria-label="Fraîcheur des flux">
+      <li><strong>AMF</strong><span>Dernière publication du lot · <span id="amf-publication">indisponible</span></span><span>Dernière vérification de la source · <span id="amf-check">indisponible</span></span><span id="amf-state-details"></span></li>
+      <li><strong>SEC</strong><span>Dernière publication du lot · <span id="sec-publication">indisponible</span></span><span>Dernière vérification de la source · <span id="sec-check">indisponible</span></span><span id="state-details"></span></li>
+    </ul>
     <div class="board" id="board">
       <div class="tools feed-tools">
         <label class="search"><span class="sr">Rechercher</span><input id="query" type="search" placeholder="Société, titre ou déclarant"></label>
@@ -38,14 +43,14 @@
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tableau des opérations">
         <table><thead><tr><th scope="col">Publication</th><th scope="col">Émetteur</th><th scope="col" class="sec-only">Déclarant</th><th scope="col">Opération</th><th scope="col" class="number sec-only">Quantité</th><th scope="col" class="number sec-only">Montant estimé</th><th scope="col" class="sec-only">Date d’exécution</th><th scope="col">Source</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="8">Chargement des dépôts…</td></tr></tbody></table>
       </div>
-      <div class="foot"><span id="count" aria-live="polite"></span><button class="button load-more" id="feed-more" type="button" hidden>Afficher plus</button><span id="recency"></span></div>
+      <div class="foot"><span id="count" role="status"></span><button class="button load-more" id="feed-more" type="button" hidden>Afficher plus</button></div>
     </div>
     <details class="feed-explainer view-note"><summary>Interpréter un achat ou une vente</summary><p>Un achat peut traduire la confiance d’un dirigeant. Une vente peut répondre à un plan prévu, à un besoin de liquidités ou à une diversification. La déclaration précise parfois le contexte de l’opération.</p></details>
   </section>
   </div>
   <section id="analyse" aria-labelledby="analysis-title" hidden>
-    <div class="analysis-top"><h1 id="analysis-title">Qui achète et qui vend ?</h1><button class="button" type="button" id="analysis-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
-    <p class="feed-note">Achats et ventes d’actions par déclarant et société. La période correspond aux dates de publication.</p>
+    <div class="analysis-top"><h1 id="analysis-title" tabindex="-1">Qui achète et qui vend ?</h1><button class="button" type="button" id="analysis-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <p class="feed-note">Achats et ventes d’actions par déclarant et société. La période filtre les dépôts selon leur date de publication. La date d’exécution figure dans le tableau des opérations.</p>
     <div class="tools analysis-controls">
       <label><span class="sr">Pays de l’analyse</span><select id="analysis-market" class="markets"><option value="FR">France · AMF</option><option value="US">États-Unis · SEC</option></select></label>
       <label><span class="sr">Période de l’analyse</span><select id="analysis-days"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label>
@@ -53,12 +58,12 @@
     </div>
     <div class="analysis-meta" id="analysis-meta" role="status"></div>
     <div class="analysis-layout">
-      <article class="analysis-card" aria-labelledby="analysis-buy-title"><div class="analysis-card-head"><h3 id="analysis-buy-title">Achats d’actions</h3><span class="analysis-total buy-text" id="analysis-buy-total"></span></div><div id="analysis-buy"></div></article>
-      <article class="analysis-card sales" aria-labelledby="analysis-sale-title"><div class="analysis-card-head"><h3 id="analysis-sale-title">Ventes d’actions</h3><span class="analysis-total sell-text" id="analysis-sale-total"></span></div><div id="analysis-sale"></div></article>
+      <article class="analysis-card" aria-labelledby="analysis-buy-title"><div class="analysis-card-head"><h2 id="analysis-buy-title">Achats d’actions</h2><span class="analysis-total buy-text" id="analysis-buy-total"></span></div><div id="analysis-buy"></div></article>
+      <article class="analysis-card sales" aria-labelledby="analysis-sale-title"><div class="analysis-card-head"><h2 id="analysis-sale-title">Ventes d’actions</h2><span class="analysis-total sell-text" id="analysis-sale-total"></span></div><div id="analysis-sale"></div></article>
     </div>
   </section>
   <section id="idees" aria-labelledby="ideas-title" hidden>
-    <div class="view-heading"><h1 id="ideas-title">Idées d’achat</h1><button class="button" type="button" id="ideas-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <div class="view-heading"><h1 id="ideas-title" tabindex="-1">Idées d’achat</h1><button class="button" type="button" id="ideas-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
     <p class="view-note">Les pistes d’achat sont filtrées pour un PEA classique. Recherche l’ISIN chez ton courtier pour vérifier que le titre est disponible sur ton compte.</p>
     <div class="tools analysis-controls">
       <label><span class="sr">Période des idées</span><select id="ideas-days"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option></select></label>
@@ -77,9 +82,16 @@
       <p>Le classement utilise les dépôts disponibles. Avant une décision, vérifie le cours actuel, la valorisation, les résultats et la dette de la société. <a href="https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/etre-un-actionnaire-individuel/etre-un-actionnaire-vigilant" target="_blank" rel="noopener noreferrer">Les critères de l’AMF</a></p>
     </details>
   </section>
+  <section id="fonds" aria-labelledby="funds-title" hidden>
+    <div class="view-heading"><h1 id="funds-title" tabindex="-1">Positions des fonds américains</h1><button class="button" type="button" id="funds-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <p class="view-note">Les formulaires 13F présentent certaines positions détenues à la clôture du trimestre. Les écarts de quantité entre deux dépôts ne renseignent ni la date ni le prix d’une transaction. <a href="https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f" target="_blank" rel="noopener noreferrer">Les règles de la SEC</a></p>
+    <p class="view-note">L’éligibilité au PEA n’est pas évaluée dans cette rubrique.</p>
+    <p class="view-note" id="funds-status" role="status"></p>
+    <div id="funds-results" class="ideas-grid"></div>
+  </section>
   <section id="societe" aria-labelledby="company-title" hidden>
     <a class="view-back" id="company-back" href="#transactions">Retour aux transactions</a>
-    <div class="view-heading"><h1 id="company-title"></h1><button class="button active-button" id="company-follow" type="button"></button></div>
+    <div class="view-heading"><h1 id="company-title" tabindex="-1"></h1><button class="button active-button" id="company-follow" type="button"></button></div>
     <div class="tools analysis-controls">
       <label><span class="sr">Période de la société</span><select id="company-days"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label>
     </div>
@@ -88,17 +100,17 @@
     <p class="view-note company-context" id="company-context"></p>
     <div class="board"><div class="table-wrap" tabindex="0" role="region" aria-label="Opérations de la société">
       <table><thead><tr><th scope="col">Publication</th><th scope="col">Émetteur</th><th scope="col">Déclarant</th><th scope="col">Opération</th><th scope="col" class="number">Quantité</th><th scope="col" class="number">Montant estimé</th><th scope="col">Date d’exécution</th><th scope="col">Source</th></tr></thead><tbody id="company-rows"></tbody></table>
-    </div><div class="foot"><span id="company-count"></span><button class="button load-more" id="company-more" type="button" hidden>Afficher plus</button></div></div>
+    </div><div class="foot"><span id="company-count" role="status"></span><button class="button load-more" id="company-more" type="button" hidden>Afficher plus</button></div></div>
   </section>
   <section id="suivi" aria-labelledby="watch-title" hidden>
-    <div class="view-heading"><h1 id="watch-title">Mon suivi</h1><button class="button" type="button" id="watch-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <div class="view-heading"><h1 id="watch-title" tabindex="-1">Mon suivi</h1><button class="button" type="button" id="watch-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
     <p class="view-note">Ajoute une société pour voir ici les nouvelles opérations de ses dirigeants. Ta liste et tes alertes sont enregistrées dans ce navigateur.</p>
     <div class="watch-grid">
-      <div class="watch-box"><h3>Sociétés suivies</h3><label for="watch-search" class="sr">Rechercher une société</label><input id="watch-search" class="watch-search" type="search" placeholder="Rechercher une société dans les dépôts"><ul class="watch-list" id="watch-results"></ul><div id="watch-companies"></div></div>
-      <div class="watch-box"><div class="watch-alerts-title"><h3>Alertes</h3><button class="button" id="watch-read" type="button" hidden>Tout marquer comme lu</button></div><div id="watch-alerts"></div></div>
+      <div class="watch-box"><h2>Sociétés suivies</h2><label for="watch-search" class="sr">Rechercher une société</label><input id="watch-search" class="watch-search" type="search" placeholder="Rechercher une société dans les dépôts"><ul class="watch-list" id="watch-results"></ul><div id="watch-companies"></div></div>
+      <div class="watch-box"><div class="watch-alerts-title"><h2>Alertes</h2><button class="button" id="watch-read" type="button" hidden>Tout marquer comme lu</button></div><div id="watch-alerts"></div></div>
     </div>
   </section>
-  <details class="method" id="sources"><summary>Sources, couverture et délais</summary><p>Le site vérifie les deux flux toutes les 30 secondes tant que l’onglet est visible. Le filtre dirigeants couvre aussi les administrateurs. Les attributions, dons, exercices d’options et souscriptions ont leurs propres libellés.</p><p><strong>France.</strong> Le site lit les PDF publics de la BDIF. Il identifie les acquisitions d’actions à prix positif lorsque le formulaire indique qu’elles sont sans lien avec un plan d’actions. Les ventes et les liens avec un plan sont repris selon la déclaration. En cas de lecture incomplète, la fiche AMF reste accessible. Les déclarations sont transmises sous trois jours ouvrés. Les heures sont affichées en heure de Paris.</p><p><strong>États-Unis.</strong> Les formulaires 4 et 4/A couvrent certaines opérations déclarées par les dirigeants, administrateurs et grands actionnaires, généralement sous deux jours ouvrés. Le tableau affiche les opérations sur titres non dérivés. Les achats et les ventes correspondent aux codes P et S. La mention du plan 10b5-1 provient du dépôt. Les heures sont affichées en heure de New York.</p><p>Le montant estimé est la quantité multipliée par le prix déclaré. Le tri par montant regroupe les lignes par devise.</p><p><a href="https://bdif.amf-france.org/fr?typesInformation=DD" target="_blank" rel="noopener noreferrer">Consulter la BDIF</a> · <a href="https://www.amf-france.org/fr/formulaires-et-declarations/societes-cotees-et-operations-financieres/declarations-des-dirigeants" target="_blank" rel="noopener noreferrer">Règles de déclaration AMF</a> · <a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">Consulter EDGAR</a></p></details>
+  <details class="method" id="sources"><summary id="sources-heading">Sources, couverture et délais</summary><p>Le navigateur demande les derniers lots toutes les 30 secondes tant que l’onglet est visible. La date de publication indique quand le dépôt est devenu public. La date d’exécution correspond à l’opération déclarée. La date de vérification indique quand Vigie Marché a consulté la source avec succès.</p><p>Le filtre dirigeants couvre aussi les administrateurs. Les attributions, dons, exercices d’options et souscriptions ont leurs propres libellés.</p><p><strong>France.</strong> Le site lit les PDF publics de la BDIF. Il identifie les acquisitions d’actions à prix positif lorsque le formulaire indique qu’elles sont sans lien avec un plan d’actions. Les ventes et les liens avec un plan sont repris selon la déclaration. En cas de lecture incomplète, la fiche AMF reste accessible. Les déclarations sont transmises sous trois jours ouvrés. Les heures de publication sont affichées en heure de Paris.</p><p><strong>États-Unis.</strong> Les formulaires 4 et 4/A couvrent certaines opérations déclarées par les dirigeants, administrateurs et grands actionnaires, généralement sous deux jours ouvrés. Le tableau affiche les opérations sur titres non dérivés. Les achats et les ventes correspondent aux codes P et S. La mention du plan 10b5-1 provient du dépôt. Les heures de publication sont affichées en heure de New York.</p><p>Le montant estimé est la quantité multipliée par le prix déclaré. Le tri par montant regroupe les lignes par devise.</p><p><a href="https://bdif.amf-france.org/fr?typesInformation=DD" target="_blank" rel="noopener noreferrer">Consulter la BDIF</a> · <a href="https://www.amf-france.org/fr/formulaires-et-declarations/societes-cotees-et-operations-financieres/declarations-des-dirigeants" target="_blank" rel="noopener noreferrer">Règles de déclaration AMF</a> · <a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">Consulter EDGAR</a></p></details>
 </main>
 <script type="module">/* CLIENT_CODE */</script>
 </body>

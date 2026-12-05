@@ -32,10 +32,56 @@ export function mergeDisclosures(...lots) {
 }
 
 const exactOperation = row => JSON.stringify([companyKey(row.market ?? 'US', row.issuer), normalize(row.owner ?? ''),
-  row.date, row.code, row.shares, row.price, row.currency, normalize(row.security ?? '')]);
+  row.date, row.code, row.shares, row.price, row.currency, normalize(row.security ?? ''), row.isin ?? null]);
+
+const filingDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', dateStyle: 'short' });
+const operationIdentity = row => JSON.stringify([row.date, row.code, row.currency, normalize(row.security ?? ''), row.isin ?? null]);
+
+function referencedCorrections(rows) {
+  const removals = new Set();
+  const groups = disclosureGroups(rows);
+  const usOriginals = new Map();
+  for (const original of groups.values()) {
+    const row = original[0];
+    if ((row.market ?? 'US') !== 'US' || row.correction || row.form === '4/A' || !Number.isFinite(Date.parse(row.published))) continue;
+    const day = row.approximateTime ? row.published.slice(0, 10) : filingDay.format(Date.parse(row.published));
+    const key = JSON.stringify([companyKey('US', row.issuer), normalize(row.owner ?? ''), day]);
+    if (!usOriginals.has(key)) usOriginals.set(key, []);
+    usOriginals.get(key).push(original);
+  }
+  for (const correction of groups.values()) {
+    const row = correction[0];
+    if (!row.correction && row.form !== '4/A') continue;
+    if (row.replaces) {
+      const original = groups.get(row.replaces);
+      if (original && Date.parse(original[0].published) < Date.parse(row.published) &&
+          companyKey(original[0].market, original[0].issuer) === companyKey(row.market, row.issuer) &&
+          normalize(original[0].owner ?? '') === normalize(row.owner ?? '')) {
+        for (const item of original) removals.add(item.id);
+      }
+      continue;
+    }
+    if (row.form !== '4/A' || !row.originalFiled) continue;
+    const key = JSON.stringify([companyKey('US', row.issuer), normalize(row.owner ?? ''), row.originalFiled]);
+    const matches = usOriginals.get(key);
+    if (matches?.length !== 1) continue;
+    const [original] = matches;
+    if (Date.parse(original[0].published) >= Date.parse(row.published)) continue;
+    for (const revised of correction) {
+      const identity = operationIdentity(revised);
+      const candidates = original.filter(item => operationIdentity(item) === identity);
+      if (candidates.length === 1 && correction.filter(item => operationIdentity(item) === identity).length === 1) {
+        removals.add(candidates[0].id);
+      }
+    }
+  }
+  return removals;
+}
 
 export function withoutReplacedDuplicates(rows) {
   if (!rows.some(row => row.correction || row.form === '4/A')) return rows;
+  const referenced = referencedCorrections(rows);
+  if (referenced.size) rows = rows.filter(row => !referenced.has(row.id));
   const counts = new Map();
   for (const row of rows) {
     if (!row.date || !row.owner || row.shares == null || row.price == null) continue;
@@ -71,6 +117,13 @@ export function publishedWithin(rows, days, now = Date.now()) {
   return rows.filter(row => Date.parse(row.published) >= cutoff);
 }
 
+export function executionDateAtypical(row) {
+  const execution = Date.parse(row.date);
+  const publication = Date.parse(row.published);
+  return Number.isFinite(execution) && Number.isFinite(publication) &&
+    (execution > publication + dayMs || execution < publication - 365 * dayMs);
+}
+
 export function companyTrades(rows, market, issuer) {
   const key = companyKey(market, issuer);
   return rows.filter(row => companyKey(row.market ?? 'US', row.issuer) === key);
@@ -80,7 +133,8 @@ export function matchingAlerts(watches, rows) {
   const byCompany = new Map(watches.map(watch => [companyKey(watch.market, watch.issuer), watch]));
   return rows.flatMap(row => {
     const watch = byCompany.get(companyKey(row.market ?? 'US', row.issuer));
-    if (!watch || !isLeadershipTrade(row) || Date.parse(row.published) <= watch.since) return [];
+    const signalTime = Math.max(Date.parse(row.published) || 0, Date.parse(row.firstSeen) || 0);
+    if (!watch || !isLeadershipTrade(row) || signalTime <= watch.since) return [];
     if (watch.side !== 'all' && watch.side !== row.code) return [];
     if (watch.minimum > 0 && (watch.currency !== row.currency || (amount(row) ?? -1) < watch.minimum)) return [];
     return [{ row, unread: !(watch.seenIds ?? []).includes(row.id) }];

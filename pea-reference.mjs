@@ -1,8 +1,16 @@
 const marketPage = 'https://live.euronext.com/fr/product/';
 export const sp500Pea = 'FR0011871128';
-export const amundiPea = 'https://www.amundietf.fr/fr/particuliers/produits-etf/recherche?pea=true';
+export const peaBatchSize = 8;
+export const peaReferenceMaxAge = 7 * 86_400_000;
 export const peaMarketPage = (isin, mic) => marketPage + (isin === sp500Pea ? 'etfs/' : 'equities/') +
   isin + '-' + mic + '/market-information';
+
+const issuerPages = {
+  [sp500Pea]: { provider: 'Amundi', source: 'https://www.amundietf.com/amundi/fra/fr/retail/' + sp500Pea },
+  FR0000130809: { provider: 'Société Générale', source: 'https://investors.societegenerale.com/en/financial-non-financial-information/share-performance/share-capital' },
+};
+
+export const peaIssuerPage = isin => Object.hasOwn(issuerPages, isin) ? issuerPages[isin] : null;
 
 const referenceDate = '2026-12-05';
 const references = {
@@ -24,9 +32,10 @@ export const knownVenue = isin => Object.hasOwn(references, isin) ? references[i
 
 export function recentPeaReference(isin, now = Date.now()) {
   const mic = knownVenue(isin);
-  if (!mic || now >= Date.parse(referenceDate) + 7 * 86_400_000) return null;
+  const date = Date.parse(referenceDate);
+  if (!mic || now < date || now >= date + peaReferenceMaxAge) return null;
   return {
-    status: 'eligible', source: peaMarketPage(isin, mic), checkedOn: referenceDate,
-    reference: true,
+    status: 'eligible', ...(peaIssuerPage(isin) ?? { provider: 'Euronext', source: peaMarketPage(isin, mic) }),
+    checkedOn: referenceDate, expiresAt: date + peaReferenceMaxAge, reference: true, verification: 'reference',
   };
 }

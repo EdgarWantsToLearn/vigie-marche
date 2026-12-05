@@ -7,22 +7,24 @@ import archive from './archive.mjs';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const output = new URL('./dist/server/', import.meta.url);
 const [html, worker, client, css] = await Promise.all(['index.html', 'worker.mjs', 'client.js', 'styles.css'].map(read));
-const ideasBuild = await build({
-  entryPoints: [fileURLToPath(new URL('./ideas-panel.js', import.meta.url))],
+const compilePanel = async name => (await build({
+  entryPoints: [fileURLToPath(new URL(name, import.meta.url))],
   bundle: true,
   format: 'esm',
   platform: 'browser',
   target: 'es2022',
   minify: true,
   write: false,
-});
+})).outputFiles[0].text;
 const assetPath = (name, content) => '/assets/' + createHash('sha256').update(content).digest('hex').slice(0, 12) + '.' + name;
-const ideas = ideasBuild.outputFiles[0].text;
+const [ideas, funds] = await Promise.all(['./ideas-panel.js', './funds-panel.js'].map(compilePanel));
 const ideasPath = assetPath('js', ideas);
-const compileClient = (rows, lazyIdeas) => build({
+const fundsPath = assetPath('js', funds);
+const compileClient = (rows, lazyPanels) => build({
   stdin: {
     contents: client.replace('/* ARCHIVE_DATA */', () => JSON.stringify(rows))
-      .replace('./ideas-panel.js', lazyIdeas ? ideasPath : './ideas-panel.js'),
+      .replace('./ideas-panel.js', lazyPanels ? ideasPath : './ideas-panel.js')
+      .replace('./funds-panel.js', lazyPanels ? fundsPath : './funds-panel.js'),
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
     sourcefile: 'client.js',
   },
@@ -31,7 +33,7 @@ const compileClient = (rows, lazyIdeas) => build({
   platform: 'browser',
   target: 'es2022',
   minify: true,
-  external: lazyIdeas ? [ideasPath] : [],
+  external: lazyPanels ? [ideasPath, fundsPath] : [],
   write: false,
 }).then(result => result.outputFiles[0].text);
 const [script, { code: stylesheet }] = await Promise.all([
@@ -42,6 +44,7 @@ const scriptPath = assetPath('js', script);
 const stylePath = assetPath('css', stylesheet);
 const assets = {
   [ideasPath]: { type: 'text/javascript; charset=utf-8', content: ideas },
+  [fundsPath]: { type: 'text/javascript; charset=utf-8', content: funds },
   [scriptPath]: { type: 'text/javascript; charset=utf-8', content: script },
   [stylePath]: { type: 'text/css; charset=utf-8', content: stylesheet },
 };

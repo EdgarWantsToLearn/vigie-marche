@@ -4,7 +4,10 @@ import { disclosureGroups, mergeDisclosures, publishedWithin } from './history.m
 const save = `INSERT INTO vigie_disclosures (market, accession, published, detail, payload)
   VALUES (?1, ?2, ?3, ?4, ?5)
   ON CONFLICT(market, accession) DO UPDATE SET
-    published=excluded.published, detail=excluded.detail, payload=excluded.payload
+    published=excluded.published, detail=excluded.detail,
+    payload=(SELECT json_group_array(json_set(value, '$.firstSeen',
+      COALESCE(json_extract(vigie_disclosures.payload, '$[0].firstSeen'), vigie_disclosures.published)))
+      FROM json_each(excluded.payload))
   WHERE excluded.detail >= vigie_disclosures.detail AND excluded.payload != vigie_disclosures.payload`;
 const lastStored = { FR: null, US: null };
 const recentInMemory = { FR: [], US: [] };
@@ -37,7 +40,7 @@ export async function readHistory(db, market) {
     }
   }
   const seed = initialHistory[market]?.length ? initialHistory[market] : [];
-  return { rows: publishedWithin(mergeDisclosures(seed, records, recentInMemory[market]), 90), storage, sampled: true };
+  return { rows: publishedWithin(mergeDisclosures(seed, recentInMemory[market], records), 90), storage, sampled: true };
 }
 
 export async function readLatestSaved(db, market) {

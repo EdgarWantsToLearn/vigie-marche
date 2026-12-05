@@ -1,6 +1,7 @@
 import { readHistory } from './history-store.mjs';
 import { collectMarket, readMarket } from './feed-store.mjs';
 import { peaResults } from './pea.mjs';
+import { getFunds } from './funds.mjs';
 
 const page = /* PAGE_HTML */;
 const assets = /* PAGE_ASSETS */;
@@ -37,7 +38,10 @@ export default {
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
     if (pathname === '/api/pea') {
-      return json(request, { instruments: await peaResults(searchParams.getAll('isin')) });
+      return json(request, { instruments: await peaResults(searchParams.getAll('isin'), fetch, { ctx, origin: new URL(request.url).origin }) });
+    }
+    if (pathname === '/api/funds') {
+      return json(request, await getFunds());
     }
     const market = pathname.endsWith('/fr') ? 'FR' : 'US';
     if (['/api/transactions/fr', '/api/transactions/us', '/api/transactions'].includes(pathname)) {

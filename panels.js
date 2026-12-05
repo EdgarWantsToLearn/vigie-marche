@@ -208,6 +208,10 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       const value = amount(row);
       caption.append(companyAnchor(market, row.issuer), make('small', [action, row.owner, displayDate.format(new Date(row.published)),
         value === null ? '' : formatCurrency(value, row.currency)].filter(Boolean).join(' · ')));
+      const received = Date.parse(row.firstSeen);
+      if (received > Date.parse(row.published) + 86_400_000) {
+        caption.append(make('small', 'Dépôt récupéré le ' + displayDate.format(received)));
+      }
       item.append(caption);
       if (unread) item.append(make('span', 'Nouveau', 'alert-new'));
       list.append(item);

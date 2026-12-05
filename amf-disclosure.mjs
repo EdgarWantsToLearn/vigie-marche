@@ -50,6 +50,8 @@ export function readAmfDisclosure(raw, record) {
   const headerIsin = firstFrenchPage.split('\n').slice(0, 10).join('\n')
     .match(/^([A-Z]{2}[A-Z0-9]{9}\d)\s*-\s*DD\d+\s*$/m)?.[1];
   const correction = /^NOTIFICATION INITIALE\s*\/\s*MODIFICATION\s*:\s*(?:modification|rectification|notification rectificative)\b/im.test(firstFrenchPage);
+  const replaces = correction ? firstFrenchPage
+    .match(/^(?:R[ÉE]F[ÉE]RENCE (?:DE LA )?(?:D[ÉE]CLARATION|NOTIFICATION) INITIALE|(?:ANNULE ET )?REMPLACE (?:LA (?:D[ÉE]CLARATION|NOTIFICATION) )?)\s*:?\s*(\d{4}DD\d+)\b/im)?.[1]?.toUpperCase() : undefined;
   const sections = firstFrenchPage.split(/^\s*DATE DE LA TRANSACTION\s*:\s*/im).slice(1);
   const role = owner ? disclosedRole(owner) : '';
   return sections.flatMap((section, index) => {
@@ -71,7 +73,7 @@ export function readAmfDisclosure(raw, record) {
     return [{
       ...record, id: record.id + ':' + index, owner: owner ?? '', role,
       leadership: role.includes('Dirigeant') || role.includes('Administrateur'),
-      date: executionDate, code, nature, security, isShare, equityPlan, correction,
+      date: executionDate, code, nature, security, isShare, equityPlan, correction, replaces,
       isin: isShare && validIsin(identifier) ? identifier : null,
       price: Number.isFinite(price) ? price : null,
       shares: Number.isFinite(shares) ? shares : null, currency,
