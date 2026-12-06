@@ -32,7 +32,7 @@ async function showMove(outlet, item) {
     const move = moveSincePublication(data.bars, item.publication.published);
     outlet.textContent = move
       ? percent.format(move.change) + ' % entre les clôtures du ' + date(move.start) + ' et du ' + date(move.end) + ' · Yahoo Finance'
-      : 'Pas encore deux clôtures après ce dépôt.';
+      : 'Variation en attente de deux clôtures après la publication.';
   } catch {
     outlet.textContent = 'Variation du cours indisponible.';
   }
