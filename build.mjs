@@ -18,7 +18,7 @@ const compilePanel = async name => (await build({
   write: false,
 })).outputFiles[0].text;
 const assetPath = (name, content) => '/assets/' + createHash('sha256').update(content).digest('hex').slice(0, 12) + '.' + name;
-const lazyModules = ['./ideas-panel.js', './funds-panel.js', './unified-tools-panel.js', './integrated-portfolio.js'];
+const lazyModules = ['./home-panel.js', './ideas-panel.js', './funds-panel.js', './unified-tools-panel.js', './integrated-portfolio.js'];
 const panelAssets = await Promise.all(lazyModules.map(async name => {
   const content = await compilePanel(name);
   return { name, content, path: assetPath('js', content) };

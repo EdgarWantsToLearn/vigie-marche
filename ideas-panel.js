@@ -19,7 +19,7 @@ function sourceLink(label, href) {
   return Object.assign(make('a', label, 'source'), { href, target: '_blank', rel: 'noopener noreferrer' });
 }
 
-async function checkEligibility(ids, deadline) {
+export async function checkEligibility(ids, deadline = Date.now() + batchTimeout) {
   const isins = [...new Set(ids)];
   if (location.protocol === 'file:') return Object.fromEntries(isins.map(isin => [isin, recentPeaReference(isin)]));
   const missing = isins.filter(isin => !(eligibilityCache.get(isin)?.until > Date.now()));

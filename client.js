@@ -260,13 +260,14 @@ function historyMarkets() {
   if (location.hash === '#suivi' || location.hash === '#idees' || panels.hasWatches()) return ['FR', 'US'];
   if (location.hash === '#analyse') return [$('analysis-market').value];
   const company = companyFromHash(location.hash);
-  return company ? [company.market] : [];
+  return company ? [company.market] : !$('accueil').hidden ? ['FR'] : [];
 }
 
 function refreshVisibleViews(feedChanged = false) {
   if (feedChanged && !$('transaction-view').hidden) renderWhenUnfocused('#rows, #feed-more', render);
   if (!$('analyse').hidden) renderWhenUnfocused('#analysis-buy, #analysis-sale', renderAnalysis);
   if (!$('idees').hidden) renderWhenUnfocused('#ideas-overview, #ideas-candidates', updateIdeas);
+  if (!$('accueil').hidden) renderWhenUnfocused('#home-results', updateHome);
   renderWhenUnfocused('#company-rows, #company-more, #watch-results, #watch-alerts, #watch-read', panels.render);
 }
 
@@ -305,14 +306,16 @@ function showView(focusHeading = false) {
   const advanced = location.hash === '#outils';
   const watch = location.hash === '#suivi';
   const company = companyFromHash(location.hash);
-  const transactions = !analysis && !ideas && !funds && !explorer && !advanced && !watch && !company;
-  if (!company) lastPrimaryView = analysis ? 'analyse' : ideas ? 'idees' : watch ? 'suivi' : 'transactions';
+  const transactions = location.hash === '#transactions' || location.hash === '#sources';
+  const home = !transactions && !analysis && !ideas && !funds && !explorer && !advanced && !watch && !company;
+  if (!company) lastPrimaryView = home ? 'accueil' : analysis ? 'analyse' : ideas ? 'idees' : watch ? 'suivi' : 'transactions';
   if (company) {
     $('company-back').href = '#' + lastPrimaryView;
-    $('company-back').textContent = { analyse: 'Retour à l’analyse', idees: 'Retour aux idées d’achat', suivi: 'Retour à mon suivi', transactions: 'Retour aux transactions' }[lastPrimaryView];
+    $('company-back').textContent = { accueil: 'Retour à l’accueil', analyse: 'Retour à l’analyse', idees: 'Retour aux idées d’achat', suivi: 'Retour à mon suivi', transactions: 'Retour aux transactions' }[lastPrimaryView];
   }
   $('hero').hidden = !transactions;
   $('transaction-view').hidden = !transactions;
+  $('accueil').hidden = !home;
   $('analyse').hidden = !analysis;
   $('idees').hidden = !ideas;
   $('fonds').hidden = !funds;
@@ -320,14 +323,15 @@ function showView(focusHeading = false) {
   $('outils').hidden = !advanced;
   $('societe').hidden = !company;
   $('suivi').hidden = !watch;
-  for (const [id, active] of [['transactions-nav', transactions], ['analysis-nav', analysis], ['ideas-nav', ideas], ['funds-nav', funds], ['explorer-nav', explorer], ['advanced-nav', advanced], ['watch-nav', watch]]) {
+  for (const [id, active] of [['home-nav', home], ['transactions-nav', transactions], ['analysis-nav', analysis], ['ideas-nav', ideas], ['funds-nav', funds], ['explorer-nav', explorer], ['advanced-nav', advanced], ['watch-nav', watch]]) {
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
   panels.setCompany(company);
   panels.render(true);
   if (transactions) render();
-  if (analysis || ideas || watch || company || panels.hasWatches()) refreshHistory();
+  if (home || analysis || ideas || watch || company || panels.hasWatches()) refreshHistory();
+  if (home) updateHome();
   if (analysis) renderAnalysis();
   if (ideas) updateIdeas();
   if (funds) updateFunds();
@@ -341,7 +345,8 @@ function showView(focusHeading = false) {
     if (!$('suivi').hidden) return module.renderIntegratedPortfolio();
   }).catch(() => updateText('integrated-portfolio', 'Portefeuille temporairement indisponible.'));
   if (focusHeading) {
-    if (analysis) focusContent($('analysis-title'), $('analyse'));
+    if (home) focusContent($('home-title'), $('accueil'));
+    else if (analysis) focusContent($('analysis-title'), $('analyse'));
     else if (ideas) focusContent($('ideas-title'), $('idees'));
     else if (funds) focusContent($('funds-title'), $('fonds'));
     else if (explorer) focusContent($('explorer-title'), $('explorer'));
@@ -353,6 +358,15 @@ function showView(focusHeading = false) {
       $('sources').open = true;
       focusContent($('sources-heading'), $('sources'));
     } else focusContent($('transactions-title'), $('haut'));
+  }
+}
+
+async function updateHome(force = false) {
+  try {
+    const { renderHome } = await import('./home-panel.js');
+    if (!$('accueil').hidden) await renderHome(getHistoryRows('FR'), historyStatus.FR, force === true);
+  } catch {
+    updateText('home-status', 'Les signaux du jour sont temporairement indisponibles.');
   }
 }
 
@@ -462,6 +476,7 @@ $('query').addEventListener('input', filterChanged);
 for (const id of ['market', 'leadership', 'owner', 'order']) $(id).addEventListener('change', filterChanged);
 $('feed-more').addEventListener('click', () => { feedLimit += 20; render(); });
 $('refresh').addEventListener('click', () => update());
+$('home-refresh').addEventListener('click', () => update(true).then(() => updateHome(true)));
 const panels = createPanels({ getRows: getHistoryRows, tableRow, formatCurrency, refresh: () => update(true) });
 $('analysis-refresh').addEventListener('click', () => update(true));
 $('analysis-market').addEventListener('change', () => { renderAnalysis(); refreshHistory(); });
@@ -489,6 +504,7 @@ if (location.protocol === 'file:') {
   setStatus('FR', 'Disponible sur le site en ligne');
   historyStatus.FR = historyStatus.US = 'failed';
   $('refresh').hidden = true;
+  $('home-refresh').hidden = true;
   $('analysis-refresh').hidden = true;
   $('ideas-refresh').hidden = true;
   $('funds-refresh').hidden = true;

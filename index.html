@@ -11,10 +11,17 @@
 </head>
 <body>
 <a class="skip-link" id="skip-link" href="#haut">Aller au contenu principal</a>
-<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#fonds" id="funds-nav">Fonds</a><a href="#explorer" id="explorer-nav">Explorer</a><a href="#outils" id="advanced-nav">Outils</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
+<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#accueil" id="home-nav" aria-current="page">Accueil</a><a href="#transactions" id="transactions-nav">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#fonds" id="funds-nav">Fonds</a><a href="#explorer" id="explorer-nav">Explorer</a><a href="#outils" id="advanced-nav">Outils</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
 <main class="wrap" id="haut" tabindex="-1">
-  <section class="hero" id="hero"><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1 id="transactions-title" tabindex="-1">Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
-  <div id="transaction-view">
+  <section id="accueil" class="home" aria-labelledby="home-title">
+    <div class="view-heading"><h1 id="home-title" tabindex="-1">À regarder aujourd’hui</h1><button class="button" type="button" id="home-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <p class="view-note">Les derniers achats de dirigeants sur des titres dont l’éligibilité au PEA a été confirmée.</p>
+    <p class="view-note" id="home-status" role="status">Récupération des déclarations AMF…</p>
+    <div id="home-results" class="home-grid" aria-label="Titres PEA à regarder"></div>
+    <div class="home-links"><a class="source" href="#transactions">Voir tous les dépôts</a><a class="source" href="#idees">Voir les idées sur 7, 30 ou 90 jours</a></div>
+  </section>
+  <section class="hero" id="hero" hidden><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1 id="transactions-title" tabindex="-1">Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
+  <div id="transaction-view" hidden>
   <section class="stats" id="stats" aria-label="Résumé des résultats filtrés">
     <div class="stat"><small>DÉPÔTS CORRESPONDANTS</small><strong id="deposits">—</strong></div>
     <div class="stat"><small>ACHATS D’ACTIONS · DIRIGEANTS</small><strong class="buy-text" id="buys">—</strong></div>
