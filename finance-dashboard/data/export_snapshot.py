@@ -22,6 +22,10 @@ def snapshot_database(path: Path) -> dict:
         alerts = [dict(row) for row in connection.execute(
             "SELECT id, ticker, condition, price, active, created_at FROM alerts ORDER BY id"
         )] if "alerts" in tables else []
+        trades = [dict(row) for row in connection.execute(
+            """SELECT id, ticker, side, quantity, exec_price, exec_date, vwap, slippage_bps, notes, added_at
+               FROM trades ORDER BY id"""
+        )] if "trades" in tables else []
         positions = []
         if "portfolio" in tables:
             columns = {row["name"] for row in connection.execute("PRAGMA table_info(portfolio)")}
@@ -30,13 +34,13 @@ def snapshot_database(path: Path) -> dict:
                 f"SELECT id, ticker, quantity, buy_price, buy_date, notes, added_at, {currency} "
                 "FROM portfolio ORDER BY id"
             )]
-        if not {"watchlist", "alerts", "portfolio"} & tables:
+        if not {"watchlist", "alerts", "portfolio", "trades"} & tables:
             raise ValueError("Aucune table Finance Dashboard reconnue dans cette base.")
     return {
         "schema_version": 1,
         "source": "finance-dashboard",
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "records": {"favorites": favorites, "price_alerts": alerts, "positions": positions},
+        "records": {"favorites": favorites, "price_alerts": alerts, "positions": positions, "trades": trades},
     }
 
 

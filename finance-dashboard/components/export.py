@@ -2,7 +2,6 @@
 Helpers pour l'export des données — CSV et PDF.
 """
 
-import io
 import pandas as pd
 from datetime import datetime
 
@@ -12,7 +11,9 @@ def df_to_csv_bytes(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=True, encoding="utf-8-sig").encode("utf-8-sig")
 
 
-def backtest_to_pdf(metrics: dict, trades: pd.DataFrame, ticker: str, strategy: str) -> bytes:
+def backtest_to_pdf(
+    metrics: dict, trades: pd.DataFrame, ticker: str, strategy: str, *, context: str | None = None,
+) -> bytes:
     """
     Génère un rapport PDF de backtesting.
     Retourne les bytes du PDF.
@@ -33,6 +34,9 @@ def backtest_to_pdf(metrics: dict, trades: pd.DataFrame, ticker: str, strategy: 
     pdf.set_font("Helvetica", "", 11)
     pdf.cell(0, 7, f"Ticker : {ticker}   |   Strategie : {strategy}", ln=True, align="C")
     pdf.cell(0, 7, f"Genere le {datetime.now().strftime('%d/%m/%Y a %H:%M')}", ln=True, align="C")
+    if context:
+        pdf.set_font("Helvetica", "", 9)
+        pdf.multi_cell(0, 5, context, align="C")
     pdf.ln(8)
 
     # ── Métriques ─────────────────────────────────────────────

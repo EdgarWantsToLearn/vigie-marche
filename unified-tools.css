@@ -1,0 +1,34 @@
+#explorer-content,#advanced-content{display:grid;gap:14px}
+.tool-card{min-width:0;padding:clamp(12px,2vw,20px)}
+.tool-card h2{margin:0;font-size:19px}
+.tool-card .view-note{margin:7px 0}
+.tool-form{display:grid;gap:12px;margin-top:12px}
+.tool-form>.button{justify-self:start}
+.tool-fields{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px}
+.tool-field{display:flex;flex:0 1 11rem;flex-direction:column;min-width:0;gap:4px;font-size:13px;color:var(--muted)}
+.tool-field select,.tool-field input{min-height:40px;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#121814;color:var(--ink)}
+.tool-symbols{min-width:0;margin:0;padding:7px 0 0;border:0}
+.tool-symbols legend{padding:0;font-size:13px;color:var(--muted)}
+.tool-symbol-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:4px 10px}
+.tool-symbol{display:flex;align-items:center;gap:6px;min-height:32px;font-size:14px;cursor:pointer;overflow-wrap:anywhere}
+.tool-symbol input{flex:none;accent-color:var(--green)}
+.tool-status{margin:12px 0 7px;color:var(--muted);font-size:14px}
+.tool-status:empty{margin:0}
+.tool-result>*+*{margin-top:10px}
+.tool-table{overflow:auto}
+.tool-table table{min-width:100%;width:100%;font-variant-numeric:tabular-nums}
+.tool-table td,.tool-table th{padding:9px 10px}
+.tool-table:focus-visible{outline:2px solid var(--green);outline-offset:-3px}
+.tool-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:6px;margin:12px 0}
+.tool-metrics>div{padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.tool-metrics dt,.tool-chart-axis{font-size:12px;color:var(--muted)}
+.tool-metrics dd{margin:4px 0 0;font-size:17px;font-variant-numeric:tabular-nums}
+.tool-chart{margin:12px 0}
+.tool-chart figcaption{margin-bottom:10px;font-weight:600}
+.tool-chart-plot{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px}
+.tool-chart-plot svg{display:block;width:100%;height:clamp(105px,26vw,190px);overflow:visible}
+.tool-chart-axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-variant-numeric:tabular-nums}
+.tool-gridline,.tool-series{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
+.tool-gridline{stroke:var(--line)}
+.tool-series{stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool-legend{display:flex;flex-wrap:wrap;gap:5px 16px;margin:10px 0 0;padding:0;list-style:none;color:var(--muted);font-size:13px}

@@ -7,6 +7,7 @@ import archive from './archive.mjs';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const output = new URL('./dist/server/', import.meta.url);
 const [html, worker, client, css] = await Promise.all(['index.html', 'worker.mjs', 'client.js', 'styles.css'].map(read));
+const toolsCss = await read('unified-tools.css');
 const compilePanel = async name => (await build({
   entryPoints: [fileURLToPath(new URL(name, import.meta.url))],
   bundle: true,
@@ -17,14 +18,18 @@ const compilePanel = async name => (await build({
   write: false,
 })).outputFiles[0].text;
 const assetPath = (name, content) => '/assets/' + createHash('sha256').update(content).digest('hex').slice(0, 12) + '.' + name;
-const [ideas, funds] = await Promise.all(['./ideas-panel.js', './funds-panel.js'].map(compilePanel));
-const ideasPath = assetPath('js', ideas);
-const fundsPath = assetPath('js', funds);
+const lazyModules = ['./ideas-panel.js', './funds-panel.js', './unified-tools-panel.js', './integrated-portfolio.js'];
+const panelAssets = await Promise.all(lazyModules.map(async name => {
+  const content = await compilePanel(name);
+  return { name, content, path: assetPath('js', content) };
+}));
+const clientTemplate = (rows, lazyPanels) => {
+  const contents = client.replace('/* ARCHIVE_DATA */', () => JSON.stringify(rows));
+  return lazyPanels ? panelAssets.reduce((code, { name, path }) => code.replace(name, path), contents) : contents;
+};
 const compileClient = (rows, lazyPanels) => build({
   stdin: {
-    contents: client.replace('/* ARCHIVE_DATA */', () => JSON.stringify(rows))
-      .replace('./ideas-panel.js', lazyPanels ? ideasPath : './ideas-panel.js')
-      .replace('./funds-panel.js', lazyPanels ? fundsPath : './funds-panel.js'),
+    contents: clientTemplate(rows, lazyPanels),
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
     sourcefile: 'client.js',
   },
@@ -33,18 +38,17 @@ const compileClient = (rows, lazyPanels) => build({
   platform: 'browser',
   target: 'es2022',
   minify: true,
-  external: lazyPanels ? [ideasPath, fundsPath] : [],
+  external: lazyPanels ? panelAssets.map(({ path }) => path) : [],
   write: false,
 }).then(result => result.outputFiles[0].text);
 const [script, { code: stylesheet }] = await Promise.all([
   compileClient([], true),
-  transform(css, { loader: 'css', minify: true }),
+  transform(css + '\n' + toolsCss, { loader: 'css', minify: true }),
 ]);
 const scriptPath = assetPath('js', script);
 const stylePath = assetPath('css', stylesheet);
 const assets = {
-  [ideasPath]: { type: 'text/javascript; charset=utf-8', content: ideas },
-  [fundsPath]: { type: 'text/javascript; charset=utf-8', content: funds },
+  ...Object.fromEntries(panelAssets.map(({ path, content }) => [path, { type: 'text/javascript; charset=utf-8', content }])),
   [scriptPath]: { type: 'text/javascript; charset=utf-8', content: script },
   [stylePath]: { type: 'text/css; charset=utf-8', content: stylesheet },
 };

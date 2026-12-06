@@ -176,30 +176,32 @@ function refreshPea(state, query) {
 }
 
 export async function renderCompanyMarket(identity) {
-  const supported = identity?.isin?.startsWith('FR') && validIsin(identity.isin);
-  const key = supported ? identity.isin + ':' + identity.yahooSymbol : null;
+  const french = identity?.isin?.startsWith('FR') && validIsin(identity.isin);
+  const american = identity?.mic === 'XNAS' && Boolean(identity.issuerCik && identity.ticker);
+  const supported = french || american;
+  const key = supported ? (identity.isin ?? identity.issuerCik) + ':' + identity.yahooSymbol : null;
   if (!current || current.key !== key) {
     current?.controller.abort();
     current = { key, identity, controller: new AbortController(), marketUntil: 0, peaUntil: 0 };
     $('company-market-content').replaceChildren();
     $('company-market-status').textContent = supported
       ? 'Chargement de la cotation…' : 'Aucune cotation vérifiée pour cet instrument.';
-    $('company-pea-status').textContent = supported
+    $('company-pea-status').textContent = french
       ? 'Vérification de l’éligibilité au PEA…' : 'Aucune vérification pour cet instrument.';
   }
   if (!supported) return;
   if (location.protocol === 'file:') {
     $('company-market-status').textContent = 'La cotation nécessite le serveur local de l’essai.';
-    showPea(recentPeaReference(identity.isin));
+    if (french) showPea(recentPeaReference(identity.isin));
     return;
   }
   const state = current;
   if (state.pending) return state.pending;
   const now = Date.now();
-  const query = new URLSearchParams({ isin: identity.isin });
+  const query = new URLSearchParams(french ? { isin: identity.isin } : { cik: identity.issuerCik, ticker: identity.ticker });
   state.pending = Promise.all([
     now >= state.marketUntil && refreshMarket(state, query),
-    now >= state.peaUntil && refreshPea(state, query),
+    french && now >= state.peaUntil && refreshPea(state, query),
   ]).finally(() => { state.pending = null; });
   return state.pending;
 }

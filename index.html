@@ -11,7 +11,7 @@
 </head>
 <body>
 <a class="skip-link" id="skip-link" href="#haut">Aller au contenu principal</a>
-<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#fonds" id="funds-nav">Fonds</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
+<header class="mast"><div class="wrap"><a class="brand" href="#haut" aria-label="Vigie Marché"><span class="mark" aria-hidden="true">⌁</span><span class="brand-name">Vigie Marché</span></a><nav aria-label="Navigation"><a href="#transactions" id="transactions-nav" aria-current="page">Transactions</a><a href="#analyse" id="analysis-nav">Analyse</a><a href="#idees" id="ideas-nav" aria-label="Idées d’achat">Idées d’achat</a><a href="#fonds" id="funds-nav">Fonds</a><a href="#explorer" id="explorer-nav">Explorer</a><a href="#outils" id="advanced-nav">Outils</a><a href="#suivi" id="watch-nav">Mon suivi<span class="badge-count" id="watch-count" hidden></span></a><a href="#sources" id="source-nav">Sources et délais</a></nav></div></header>
 <main class="wrap" id="haut" tabindex="-1">
   <section class="hero" id="hero"><div class="hero-content"><p class="eyebrow">FRANCE · AMF / ÉTATS-UNIS · SEC</p><h1 id="transactions-title" tabindex="-1">Transactions déclarées</h1><p>Suivez les déclarations de dirigeants publiées par l’AMF et les opérations déclarées auprès de la SEC.</p></div></section>
   <div id="transaction-view">
@@ -111,6 +111,14 @@
       <table><thead><tr><th scope="col">Publication</th><th scope="col">Émetteur</th><th scope="col">Déclarant</th><th scope="col">Opération</th><th scope="col" class="number">Quantité</th><th scope="col" class="number">Montant estimé</th><th scope="col">Date d’exécution</th><th scope="col">Source</th></tr></thead><tbody id="company-rows"></tbody></table>
     </div><div class="foot"><span id="company-count" role="status"></span><button class="button load-more" id="company-more" type="button" hidden>Afficher plus</button></div></div>
   </section>
+  <section id="explorer" aria-labelledby="explorer-title" hidden>
+    <div class="view-heading"><h1 id="explorer-title" tabindex="-1">Explorer les titres</h1></div>
+    <div id="explorer-content"></div>
+  </section>
+  <section id="outils" aria-labelledby="advanced-title" hidden>
+    <div class="view-heading"><h1 id="advanced-title" tabindex="-1">Outils avancés</h1></div>
+    <div id="advanced-content"></div>
+  </section>
   <section id="suivi" aria-labelledby="watch-title" hidden>
     <div class="view-heading"><h1 id="watch-title" tabindex="-1">Mon suivi</h1><button class="button" type="button" id="watch-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
     <p class="view-note">Ajoute une société pour voir ici les nouvelles opérations de ses dirigeants. Ta liste et tes alertes sont enregistrées dans ce navigateur.</p>
@@ -118,6 +126,7 @@
       <div class="watch-box"><h2>Sociétés suivies</h2><label for="watch-search" class="sr">Rechercher une société</label><input id="watch-search" class="watch-search" type="search" placeholder="Rechercher une société dans les dépôts"><ul class="watch-list" id="watch-results"></ul><div id="watch-companies"></div></div>
       <div class="watch-box"><div class="watch-alerts-title"><h2>Alertes</h2><button class="button" id="watch-read" type="button" hidden>Tout marquer comme lu</button></div><div id="watch-alerts"></div></div>
     </div>
+    <div id="integrated-portfolio"></div>
   </section>
   <details class="method" id="sources"><summary id="sources-heading">Sources, couverture et délais</summary><p>Le navigateur demande les derniers lots toutes les 30 secondes tant que l’onglet est visible. La date de publication indique quand le dépôt est devenu public. La date d’exécution correspond à l’opération déclarée. La date de vérification indique quand Vigie Marché a consulté la source avec succès.</p><p>Le filtre dirigeants couvre aussi les administrateurs. Les attributions, dons, exercices d’options et souscriptions ont leurs propres libellés.</p><p><strong>France.</strong> Le site lit les PDF publics de la BDIF. Il identifie les acquisitions d’actions à prix positif lorsque le formulaire indique qu’elles sont sans lien avec un plan d’actions. Les ventes et les liens avec un plan sont repris selon la déclaration. En cas de lecture incomplète, la fiche AMF reste accessible. Les déclarations sont transmises sous trois jours ouvrés. Les heures de publication sont affichées en heure de Paris.</p><p><strong>États-Unis.</strong> Les formulaires 4 et 4/A couvrent certaines opérations déclarées par les dirigeants, administrateurs et grands actionnaires, généralement sous deux jours ouvrés. Le tableau affiche les opérations sur titres non dérivés. Les achats et les ventes correspondent aux codes P et S. La mention du plan 10b5-1 provient du dépôt. Les heures de publication sont affichées en heure de New York.</p><p>Le montant estimé est la quantité multipliée par le prix déclaré. Le tri par montant regroupe les lignes par devise.</p><p><a href="https://bdif.amf-france.org/fr?typesInformation=DD" target="_blank" rel="noopener noreferrer">Consulter la BDIF</a> · <a href="https://www.amf-france.org/fr/formulaires-et-declarations/societes-cotees-et-operations-financieres/declarations-des-dirigeants" target="_blank" rel="noopener noreferrer">Règles de déclaration AMF</a> · <a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">Consulter EDGAR</a></p></details>
 </main>

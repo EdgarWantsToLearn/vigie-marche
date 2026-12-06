@@ -84,3 +84,19 @@ button[aria-disabled="true"]{opacity:.6;cursor:wait}
 .market-chart-series{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .company-pea{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .company-market .source{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1020px){.mast .wrap{height:auto;min-height:60px;padding-block:10px}.mast nav{flex-wrap:wrap;justify-content:flex-end;gap:8px 14px}}
+
+#integrated-portfolio{min-width:0;margin-top:16px;padding:17px 18px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+#integrated-portfolio h2{margin:0 0 8px;font-size:19px}
+.portfolio-form{margin:12px 0}
+.portfolio-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.portfolio-fields label,#integrated-portfolio details label{display:grid;min-width:0;gap:4px;color:var(--muted);font-size:13px}
+.portfolio-fields input,#integrated-portfolio details input{width:100%;min-width:0}
+.portfolio-actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+.portfolio-form .portfolio-actions{margin-top:10px}
+.portfolio-scroll{overflow:auto;max-width:100%;margin-top:10px}
+.portfolio-table{min-width:850px}
+.portfolio-table td:nth-last-child(2){min-width:100px;max-width:230px;white-space:normal;overflow-wrap:anywhere}
+.portfolio-table td:last-child{min-width:180px}
+#integrated-portfolio details{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#integrated-portfolio details label{max-width:340px;margin:6px 0}

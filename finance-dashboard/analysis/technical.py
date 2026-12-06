@@ -4,7 +4,6 @@ Calcule les indicateurs classiques sur un DataFrame OHLCV.
 """
 
 import pandas as pd
-import pandas_ta as ta
 
 
 def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
@@ -14,6 +13,8 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     """
     if df.empty or len(df) < 20:
         return df
+
+    import pandas_ta as ta
 
     df = df.copy()
 
@@ -53,7 +54,13 @@ def get_signal(df: pd.DataFrame) -> dict:
     if df.empty or "RSI" not in df.columns:
         return {"signal": "N/A", "reason": "Données insuffisantes"}
 
-    last = df.iloc[-1]
+    return score_indicators(df.iloc[-1])
+
+
+def score_indicators(last: pd.Series) -> dict:
+    """Score a single row of available technical indicators."""
+    if pd.isna(last.get("RSI")):
+        return {"signal": "N/A", "reason": "Données insuffisantes"}
     signals = []
 
     # Signal RSI
@@ -68,7 +75,7 @@ def get_signal(df: pd.DataFrame) -> dict:
     sma20 = last.get("SMA_20")
     sma50 = last.get("SMA_50")
     close = last.get("Close")
-    if sma20 is not None and sma50 is not None:
+    if pd.notna(sma20) and pd.notna(sma50):
         if sma20 > sma50:
             signals.append(("buy", "SMA20 au-dessus de SMA50 (tendance haussière)"))
         else:
@@ -77,7 +84,7 @@ def get_signal(df: pd.DataFrame) -> dict:
     # Signal Bollinger
     bb_upper = last.get("BB_upper")
     bb_lower = last.get("BB_lower")
-    if bb_upper is not None and bb_lower is not None and close is not None:
+    if pd.notna(bb_upper) and pd.notna(bb_lower) and pd.notna(close):
         if close > bb_upper:
             signals.append(("sell", "Prix au-dessus de la bande supérieure de Bollinger"))
         elif close < bb_lower:

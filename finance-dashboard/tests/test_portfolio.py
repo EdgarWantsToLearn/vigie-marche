@@ -64,9 +64,12 @@ def test_read_only_snapshot_before_migration_and_legacy_positions(tmp_path, monk
     database.add_position("XYZ", 2, 12, "2024-01-05", buy_currency="GBp")
     database.add_alert("XYZ", "above", 13)
     database.deactivate_alert(database.get_active_alerts()[0]["id"])
+    database.add_trade("XYZ", "buy", 2, 10, "2024-01-05", vwap=9.9, slippage_bps=101)
     snapshot = snapshot_database(database_path)["records"]
     assert [row["buy_currency"] for row in snapshot["positions"]] == [None, "GBp"]
     assert snapshot["price_alerts"][0]["active"] == 0
+    assert snapshot["trades"][0]["vwap"] == 9.9
+    assert snapshot["trades"][0]["slippage_bps"] == 101
     assert snapshot["positions"][0]["notes"] == "legacy"
     assert database.set_missing_position_currency(1, "usd")
     assert not database.set_missing_position_currency(1, "EUR")

@@ -11,4 +11,4 @@ Vigie Marché utilise Node.js. Finance Dashboard utilise Python et Streamlit. Ch
 
 Les correspondances entre titres, l’API locale et les exports sont décrits dans le [guide de préparation](PREPARATION-INTEGRATION.md).
 
-Le [guide de l’essai local](TEST-FUSION.md) permet de lancer la première fiche société unifiée.
+Le [guide du site unifié](FUSION.md) explique le lancement et la reprise des données.

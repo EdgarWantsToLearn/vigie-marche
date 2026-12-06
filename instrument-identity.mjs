@@ -76,10 +76,30 @@ export function resolveInstrument(input = {}) {
 }
 
 export function companyInstrument(rows, company) {
-  if (!company || company.market !== 'FR') return null;
-  const identifiers = new Set(companyTrades(rows, company.market, company.issuer)
+  if (!company) return null;
+  const filings = companyTrades(rows, company.market, company.issuer);
+  if (company.market === 'US') {
+    const instruments = new Map();
+    for (const row of filings) {
+      if (row.isShare !== true) continue;
+      const { instrument } = resolveInstrument(row);
+      if (instrument) instruments.set(instrument.yahooSymbol, instrument);
+    }
+    return instruments.size === 1 ? [...instruments.values()][0] : null;
+  }
+  if (company.market !== 'FR') return null;
+  const identifiers = new Set(filings
     .map(row => row.isin).filter(isin => typeof isin === 'string' && validIsin(isin)));
   if (company.isin ? !identifiers.has(company.isin) : identifiers.size !== 1) return null;
   const isin = company.isin ?? [...identifiers][0];
   return resolveInstrument({ isin }).instrument ?? null;
+}
+
+export function instrumentCatalog() {
+  return [...euronext, ...nasdaq].map(({ shareClass, ...item }) => ({ ...item, verifiedOn }));
+}
+
+export function listedNasdaqShare(issuerCik, ticker) {
+  if (!/^\d{1,10}$/.test(issuerCik ?? '') || !/^[A-Z]{1,6}$/.test(ticker ?? '')) return null;
+  return nasdaq.find(item => item.issuerCik === issuerCik.padStart(10, '0') && item.ticker === ticker) ?? null;
 }

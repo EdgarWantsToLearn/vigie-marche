@@ -52,7 +52,7 @@ def bs_price(S: float, K: float, T: float, r: float, sigma: float, kind: str = "
     gamma = _npdf(d1) / (S * sigma * sqrtT)
     theta = (
         -(S * _npdf(d1) * sigma) / (2 * sqrtT)
-        - r * K * disc * (_ncdf(d2) if kind == "call" else _ncdf(-d2))
+        - r * K * disc * (_ncdf(d2) if kind == "call" else -_ncdf(-d2))
     ) / 365
     vega = S * _npdf(d1) * sqrtT / 100
 

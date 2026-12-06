@@ -1,8 +1,9 @@
 import { amount, isLeadershipTrade, normalize } from './analysis.mjs';
 import { clusteredPurchases, companyKey, companyTrades, matchingAlerts, publishedWithin } from './history.mjs';
 import { watchSnapshot, watchStorage } from './watch-export.mjs';
+import { watchImportEvent } from './watch-import.mjs';
 import { validIsin } from './isin.mjs';
-import { companyInstrument } from './instrument-identity.mjs';
+import { companyInstrument, resolveInstrument } from './instrument-identity.mjs';
 import { renderCompanyMarket } from './company-market-panel.js';
 
 const $ = id => document.getElementById(id);
@@ -86,8 +87,12 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     const days = Number($('company-days').value);
     const marketRows = getRows(market);
     const filings = companyTrades(marketRows, market, issuer);
-    const rows = publishedWithin(isin ? filings.filter(row => row.isin === isin) : filings, days);
-    renderCompanyMarket(companyInstrument(marketRows, company));
+    const identity = companyInstrument(marketRows, company);
+    const scoped = isin ? filings.filter(row => row.isin === isin)
+      : identity?.issuerCik ? filings.filter(row => resolveInstrument(row).instrument?.ticker === identity.ticker)
+        : filings;
+    const rows = publishedWithin(scoped, days);
+    renderCompanyMarket(identity);
     const leadership = rows.filter(isLeadershipTrade);
     const buyers = clusteredPurchases(leadership);
     const planned = leadership.filter(row => row.planned || row.equityPlan).length;
@@ -96,7 +101,8 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     $('company-title').textContent = issuer;
     $('company-follow').textContent = following ? 'Ne plus suivre' : 'Suivre cette société';
     $('company-follow').setAttribute('aria-pressed', String(following));
-    $('company-meta').textContent = labels[market] + (isin ? ' · ' + isin : '') + ' · ' + new Set(rows.map(row => row.accession)).size +
+    const exact = isin ?? (identity?.issuerCik ? identity.ticker : '');
+    $('company-meta').textContent = labels[market] + (exact ? ' · ' + exact : '') + ' · ' + new Set(rows.map(row => row.accession)).size +
       ' dépôts enregistrés · période basée sur la publication';
     $('company-cards').replaceChildren(companyStat('Achats d’actions', leadership.filter(row => row.code === 'P').length),
       companyStat('Ventes d’actions', leadership.filter(row => row.code === 'S').length),
@@ -251,6 +257,14 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   });
   $('watch-search').addEventListener('input', renderSearch);
   $('watch-refresh').addEventListener('click', refresh);
+  function reloadWatches() {
+    watches = loadWatches();
+    renderCurrent(true);
+  }
+  window.addEventListener(watchImportEvent, reloadWatches);
+  window.addEventListener('storage', event => {
+    if (event.key === watchStorage) reloadWatches();
+  });
   const snapshot = make('details', '', 'watch-config');
   const snapshotContent = make('pre', '');
   snapshotContent.style.overflow = 'auto';

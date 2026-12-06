@@ -301,9 +301,11 @@ function showView(focusHeading = false) {
   const analysis = location.hash === '#analyse';
   const ideas = location.hash === '#idees';
   const funds = location.hash === '#fonds';
+  const explorer = location.hash === '#explorer';
+  const advanced = location.hash === '#outils';
   const watch = location.hash === '#suivi';
   const company = companyFromHash(location.hash);
-  const transactions = !analysis && !ideas && !funds && !watch && !company;
+  const transactions = !analysis && !ideas && !funds && !explorer && !advanced && !watch && !company;
   if (!company) lastPrimaryView = analysis ? 'analyse' : ideas ? 'idees' : watch ? 'suivi' : 'transactions';
   if (company) {
     $('company-back').href = '#' + lastPrimaryView;
@@ -314,23 +316,36 @@ function showView(focusHeading = false) {
   $('analyse').hidden = !analysis;
   $('idees').hidden = !ideas;
   $('fonds').hidden = !funds;
+  $('explorer').hidden = !explorer;
+  $('outils').hidden = !advanced;
   $('societe').hidden = !company;
   $('suivi').hidden = !watch;
-  for (const [id, active] of [['transactions-nav', transactions], ['analysis-nav', analysis], ['ideas-nav', ideas], ['funds-nav', funds], ['watch-nav', watch]]) {
+  for (const [id, active] of [['transactions-nav', transactions], ['analysis-nav', analysis], ['ideas-nav', ideas], ['funds-nav', funds], ['explorer-nav', explorer], ['advanced-nav', advanced], ['watch-nav', watch]]) {
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
   panels.setCompany(company);
   panels.render(true);
   if (transactions) render();
-  if ((!transactions && !funds) || panels.hasWatches()) refreshHistory();
+  if (analysis || ideas || watch || company || panels.hasWatches()) refreshHistory();
   if (analysis) renderAnalysis();
   if (ideas) updateIdeas();
   if (funds) updateFunds();
+  if (explorer || advanced) {
+    import('./unified-tools-panel.js').then(module => {
+      if (explorer && !$('explorer').hidden) return module.renderExplorer();
+      if (advanced && !$('outils').hidden) return module.renderAdvanced();
+    }).catch(() => updateText(explorer ? 'explorer-content' : 'advanced-content', 'Outils temporairement indisponibles.'));
+  }
+  if (watch) import('./integrated-portfolio.js').then(module => {
+    if (!$('suivi').hidden) return module.renderIntegratedPortfolio();
+  }).catch(() => updateText('integrated-portfolio', 'Portefeuille temporairement indisponible.'));
   if (focusHeading) {
     if (analysis) focusContent($('analysis-title'), $('analyse'));
     else if (ideas) focusContent($('ideas-title'), $('idees'));
     else if (funds) focusContent($('funds-title'), $('fonds'));
+    else if (explorer) focusContent($('explorer-title'), $('explorer'));
+    else if (advanced) focusContent($('advanced-title'), $('outils'));
     else if (watch) focusContent($('watch-title'), $('suivi'));
     else if (company) focusContent($('company-title'), $('societe'));
     else if (location.hash === '#transactions') focusContent($('feed-title'), $('transactions'));

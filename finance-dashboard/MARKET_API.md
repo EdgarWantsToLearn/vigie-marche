@@ -35,3 +35,25 @@ Les tests de contrat HTTP fonctionnent hors ligne avec un fournisseur injecté.
 ```sh
 python -m unittest -v tests.test_market_api
 ```
+
+## Outils d’analyse
+
+Les routes suivantes acceptent une requête GET. Les séries classées par symbole acceptent jusqu’à huit symboles exacts et renvoient les échecs par symbole dans `errors`. Toutes utilisent des données publiques.
+
+| Route | Paramètres et calcul |
+| --- | --- |
+| `/v1/compare` | `symbols=MC.PA,AAPL`, `period=1y`, `interval=1d`. Les valeurs sont indexées sur 100 à la première date de cotation commune. |
+| `/v1/screener` | `symbols=MC.PA,AAPL`, `period=6mo`. Clôture, rendement de la période, RSI, moyennes mobiles et signal technique. |
+| `/v1/backtest` | `symbol=MC.PA`, `period=1y`, `strategy=rsi`, `capital=10000`. Les stratégies disponibles sont `rsi`, `sma_cross` et `bollinger`. Le capital et les prix sont exprimés dans l’unité de cotation. |
+| `/v1/options` | `spot=100`, `strike=100`, `days=365`, `rate=0.03`, `volatility=0.2`, `kind=call`. Black–Scholes pour une option européenne sans dividendes. `put` est également accepté. |
+| `/v1/execution` | `symbol=MC.PA`, `period=1mo`. VWAP approximé par le prix typique journalier pondéré par le volume, et TWAP approximé par la moyenne des clôtures ajustées. |
+| `/v1/anomalies` | `symbols=MC.PA,AAPL`, `period=3mo`. Compare le volume et le rendement de la dernière observation avec les 20 observations précédentes. |
+| `/v1/report` | Mêmes paramètres que le backtest et `format=csv` ou `format=pdf`. Télécharge un rapport. |
+
+Le backtest est une simulation historique avec exécution à la clôture de la prochaine barre disponible, sans frais, effet de levier ni glissement. La position restante est liquidée en fin de période. L’indicateur Buy & Hold est calculé sur la série du sous-jacent. Les outils de comparaison d’exécution s’appuient sur les barres ajustées et ne mesurent pas la qualité d’un ordre réel.
+
+Dans le pricer, le taux et la volatilité sont des fractions. Theta est donné par jour. Vega et rho sont donnés pour un point de pourcentage. Les flags d’anomalie `volume_spike` et `price_move` correspondent respectivement à un ratio de volume d’au moins deux et à un score z absolu d’au moins trois. Ces flags décrivent les données observées.
+
+```sh
+python -m unittest -v tests.test_market_api tests.test_unified_tools
+```
