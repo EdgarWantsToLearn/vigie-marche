@@ -39,7 +39,10 @@
     <p class="view-note">Achats récents de dirigeants sur des actions dont l’éligibilité au PEA a été confirmée.</p>
     <p class="view-note" id="home-status" role="status">Récupération des déclarations AMF…</p>
     <div id="home-results" class="home-grid" aria-label="Déclarations à découvrir"></div>
-    <div class="home-links"><a class="button" href="#transactions">Voir toutes les déclarations <span aria-hidden="true">→</span></a></div>
+    <div class="home-links">
+      <button class="button" type="button" id="home-more" aria-controls="home-results" hidden>Afficher plus</button>
+      <a class="button" href="#transactions">Voir toutes les déclarations <span aria-hidden="true">→</span></a>
+    </div>
   </section>
 
   <div id="transaction-view" hidden>

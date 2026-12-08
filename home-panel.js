@@ -8,7 +8,11 @@ const $ = id => document.getElementById(id);
 const make = (tag, value, className = '') => Object.assign(document.createElement(tag), { textContent: value, className });
 const displayDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' });
 const percent = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const initialLimit = 3;
+const maximum = 6;
 let current;
+let visibleLimit = initialLimit;
+let displayedMatches = [];
 
 function link(label, href, className, external = false) {
   return Object.assign(make('a', label, className), { href, ...(external && { target: '_blank', rel: 'noopener noreferrer' }) });
@@ -46,7 +50,9 @@ function date(value) {
 function card(item, eligibility) {
   const article = make('article', '', 'idea-card home-card');
   const header = make('div', '', 'ideas-split');
-  header.append(make('h2', item.issuer), make('span', 'PEA confirmé', 'idea-label priority'));
+  const title = make('h2', item.issuer);
+  title.tabIndex = -1;
+  header.append(title, make('span', 'PEA confirmé', 'idea-label priority'));
   const purchases = count(item.recentBuys.length, 'achat publié', 'achats publiés') + ' ces 7 derniers jours.';
   const reasons = [purchases];
   if (item.cluster >= 2) reasons.push(count(item.cluster, 'acheteur', 'acheteurs') + ' sur une même période de 7 jours.');
@@ -67,6 +73,17 @@ function card(item, eligibility) {
   return article;
 }
 
+$('home-more').addEventListener('click', () => {
+  const results = $('home-results');
+  const extra = displayedMatches.slice(visibleLimit, maximum);
+  if (!extra.length) return;
+  const cards = extra.map(({ item, eligibility }) => card(item, eligibility));
+  visibleLimit = maximum;
+  results.append(...cards);
+  cards[0].querySelector('h2').focus();
+  $('home-more').hidden = true;
+});
+
 export function renderHome(rows, historyStatus, force = false) {
   const status = $('home-status');
   const results = $('home-results');
@@ -78,7 +95,11 @@ export function renderHome(rows, historyStatus, force = false) {
   const state = { signature, pending: true, until: Date.now() + 180_000 };
   const same = current?.signature === signature;
   current = state;
-  if (!same) results.replaceChildren();
+  if (!same) {
+    displayedMatches = [];
+    $('home-more').hidden = true;
+    results.replaceChildren();
+  }
   if (!candidates.length) {
     status.textContent = historyStatus === 'pending' ? 'Récupération des déclarations AMF…'
       : historyStatus === 'failed' ? 'Historique AMF indisponible. Consulte les derniers dépôts pour vérifier la source.'
@@ -88,17 +109,19 @@ export function renderHome(rows, historyStatus, force = false) {
   }
   status.textContent = 'Vérification de l’éligibilité PEA…';
   const deadline = Date.now() + 14_000;
-  return findEligibleCandidates(candidates, ids => checkEligibility(ids, deadline), () => current === state && Date.now() < deadline)
+  return findEligibleCandidates(candidates, ids => checkEligibility(ids, deadline), () => current === state && Date.now() < deadline, maximum)
     .then(({ matches, unverified, interrupted }) => {
       if (current !== state) return;
-      const selected = matches.slice(0, 3);
+      const selected = matches.slice(0, visibleLimit);
       const warning = unverified || interrupted ? ' Certaines vérifications PEA sont indisponibles.' : '';
       status.textContent = selected.length ? 'Achats publiés ces 7 derniers jours · couverture AMF partielle.' + warning
         : 'Aucun titre avec une éligibilité PEA confirmée sur cette période.' + warning;
-      if (results.contains(document.activeElement)) {
+      if (results.contains(document.activeElement) || document.activeElement === $('home-more')) {
         state.until = 0;
         return;
       }
+      displayedMatches = matches;
       results.replaceChildren(...selected.map(({ item, eligibility }) => card(item, eligibility)));
+      $('home-more').hidden = matches.length <= selected.length;
     }).finally(() => { state.pending = false; });
 }

@@ -77,12 +77,12 @@ export function marketIdeas(rows, days = 30, now = Date.now()) {
   return { buys, sales, companies: companies.size, candidates, start, end };
 }
 
-export async function findEligibleCandidates(candidates, lookup, canContinue = () => true) {
+export async function findEligibleCandidates(candidates, lookup, canContinue = () => true, limit = 5) {
   const matches = [];
   const seen = new Set();
   let interrupted = false;
   let unverified = 0;
-  for (let start = 0; start < candidates.length && matches.length < 5; start += peaBatchSize) {
+  for (let start = 0; start < candidates.length && matches.length < limit; start += peaBatchSize) {
     if (!canContinue()) return { matches, interrupted: true, unverified };
     const batch = candidates.slice(start, start + peaBatchSize).filter(item => {
       if (seen.has(item.isin)) return false;
@@ -103,5 +103,5 @@ export async function findEligibleCandidates(candidates, lookup, canContinue = (
       else if (eligibility?.status !== 'ineligible') unverified++;
     }
   }
-  return { matches: matches.slice(0, 5), interrupted, unverified };
+  return { matches: matches.slice(0, limit), interrupted, unverified };
 }

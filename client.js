@@ -432,7 +432,7 @@ function refreshVisibleViews(feedChanged = false) {
   if (feedChanged && !$('transaction-view').hidden) renderWhenUnfocused('#rows, #feed-more', render);
   if (!$('analyse').hidden) renderWhenUnfocused('#analysis-buy, #analysis-sale', renderAnalysis);
   if (!$('idees').hidden) renderWhenUnfocused('#ideas-overview, #ideas-candidates', updateIdeas);
-  if (!$('accueil').hidden) renderWhenUnfocused('#home-results', updateHome);
+  if (!$('accueil').hidden) renderWhenUnfocused('#home-results, #home-more', updateHome);
   renderWhenUnfocused('#company-rows, #company-more, #watch-results, #watch-alerts, #watch-read', panels.render);
 }
 

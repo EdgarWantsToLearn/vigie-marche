@@ -98,3 +98,12 @@ test('the edge cache refreshes old evidence and preserves its last verified date
   assert.equal((await peaResults([sanofi], ineligible, options))[sanofi].status, 'ineligible');
   assert.equal((await peaResults([sanofi], fetcher, options))[sanofi].status, 'ineligible');
 });
+
+test('the homepage can request six verified matches without changing the Ideas limit', async () => {
+  const candidates = Array.from({ length: 8 }, (_, index) => ({ isin: 'fixture-' + index }));
+  const lookup = async ids => Object.fromEntries(ids.map(isin => [isin, { status: 'eligible' }]));
+  const home = await findEligibleCandidates(candidates, lookup, () => true, 6);
+  assert.deepEqual(home.matches.map(match => match.item), candidates.slice(0, 6));
+  const ideas = await findEligibleCandidates(candidates, lookup);
+  assert.deepEqual(ideas.matches.map(match => match.item), candidates.slice(0, 5));
+});
