@@ -1,3 +1,4 @@
+import archive from './archive.mjs';
 import initialHistory from './history-seed.json' with { type: 'json' };
 import { disclosureGroups, mergeDisclosures, publishedWithin } from './history.mjs';
 
@@ -41,6 +42,24 @@ export async function readHistory(db, market) {
   }
   const seed = initialHistory[market]?.length ? initialHistory[market] : [];
   return { rows: publishedWithin(mergeDisclosures(seed, recentInMemory[market], records), 90), storage, sampled: true };
+}
+
+export async function readDisclosure(db, market, accession) {
+  const saved = await db?.prepare(
+    'SELECT payload FROM vigie_disclosures WHERE market = ?1 AND accession = ?2'
+  ).bind(market, accession).first();
+  const matches = rows => rows.filter(row => row.accession === accession);
+  return mergeDisclosures(
+    market === 'US' ? matches(archive) : [],
+    matches(initialHistory[market] ?? []),
+    matches(recentInMemory[market] ?? []),
+    saved ? JSON.parse(saved.payload) : [],
+  );
+}
+
+export async function readDeclaration(db, { market, accession, id }) {
+  const rows = await readDisclosure(db, market, accession);
+  return id === accession ? rows : rows.filter(row => row.id === id);
 }
 
 export async function readLatestSaved(db, market) {

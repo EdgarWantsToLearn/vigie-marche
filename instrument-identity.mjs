@@ -75,6 +75,13 @@ export function resolveInstrument(input = {}) {
   };
 }
 
+export function companyDisclosureIsin(filings, requested) {
+  const identifiers = new Set(filings.map(row => row.isin)
+    .filter(isin => typeof isin === 'string' && validIsin(isin)));
+  if (requested) return identifiers.has(requested) ? requested : null;
+  return identifiers.size === 1 ? [...identifiers][0] : null;
+}
+
 export function companyInstrument(rows, company) {
   if (!company) return null;
   const filings = companyTrades(rows, company.market, company.issuer);
@@ -88,11 +95,8 @@ export function companyInstrument(rows, company) {
     return instruments.size === 1 ? [...instruments.values()][0] : null;
   }
   if (company.market !== 'FR') return null;
-  const identifiers = new Set(filings
-    .map(row => row.isin).filter(isin => typeof isin === 'string' && validIsin(isin)));
-  if (company.isin ? !identifiers.has(company.isin) : identifiers.size !== 1) return null;
-  const isin = company.isin ?? [...identifiers][0];
-  return resolveInstrument({ isin }).instrument ?? null;
+  const isin = companyDisclosureIsin(filings, company.isin);
+  return isin ? resolveInstrument({ isin }).instrument ?? null : null;
 }
 
 export function instrumentCatalog() {

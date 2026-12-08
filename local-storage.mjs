@@ -18,6 +18,9 @@ export function openHistoryDatabase(folder) {
       throw error;
     }
   }
+  for (const migration of ['0002_email_alerts.sql', '0003_beta_metrics.sql']) {
+    database.exec(readFileSync(new URL('./drizzle/' + migration, import.meta.url), 'utf8'));
+  }
   return {
     prepare(sql) {
       const statement = database.prepare(sql);

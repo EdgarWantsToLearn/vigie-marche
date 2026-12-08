@@ -120,8 +120,7 @@ function showMarket(identity, data) {
   return true;
 }
 
-function showPea(result) {
-  const target = $('company-pea-status');
+export function renderPeaEvidence(target, result) {
   const messages = { eligible: 'Éligible au PEA', ineligible: 'Non éligible au PEA' };
   const message = messages[result?.status];
   if (!message) {
@@ -160,13 +159,20 @@ function refreshMarket(state, query) {
   });
 }
 
-function refreshPea(state, query) {
-  return getJson('/api/pea?' + query, state.controller.signal, 7_000).then(result => {
+export async function loadPeaEvidence(isin, signal = new AbortController().signal) {
+  if (location.protocol === 'file:') return recentPeaReference(isin);
+  const query = new URLSearchParams({ isin });
+  const result = await getJson('/api/pea?' + query, signal, 7_000);
+  const evidence = result?.instruments?.[isin];
+  return (evidence?.expiresAt ?? Infinity) > Date.now() ? evidence : null;
+}
+
+function refreshPea(state) {
+  return loadPeaEvidence(state.peaIsin, state.controller.signal).then(evidence => {
     if (current !== state) return;
-    const evidence = result?.instruments?.[state.identity.isin];
     const now = Date.now();
     const expires = evidence?.expiresAt ?? Infinity;
-    const verified = showPea(expires > now ? evidence : null);
+    const verified = renderPeaEvidence($('company-pea-status'), evidence);
     state.peaUntil = verified ? Math.min(expires, now + fiveMinutes) : now + 60_000;
   }).catch(() => {
     if (current !== state) return;
@@ -175,33 +181,35 @@ function refreshPea(state, query) {
   });
 }
 
-export async function renderCompanyMarket(identity) {
+export async function renderCompanyMarket(identity, peaIsin = identity?.isin) {
   const french = identity?.isin?.startsWith('FR') && validIsin(identity.isin);
   const american = identity?.mic === 'XNAS' && Boolean(identity.issuerCik && identity.ticker);
   const supported = french || american;
-  const key = supported ? (identity.isin ?? identity.issuerCik) + ':' + identity.yahooSymbol : null;
+  const eligibleForCheck = validIsin(peaIsin);
+  const key = JSON.stringify([supported ? identity.yahooSymbol : null, eligibleForCheck ? peaIsin : null]);
   if (!current || current.key !== key) {
     current?.controller.abort();
-    current = { key, identity, controller: new AbortController(), marketUntil: 0, peaUntil: 0 };
+    current = { key, identity, peaIsin, controller: new AbortController(), marketUntil: 0, peaUntil: 0 };
     $('company-market-content').replaceChildren();
     $('company-market-status').textContent = supported
       ? 'Chargement de la cotation…' : 'Aucune cotation vérifiée pour cet instrument.';
-    $('company-pea-status').textContent = french
+    $('company-pea-status').textContent = eligibleForCheck
       ? 'Vérification de l’éligibilité au PEA…' : 'Aucune vérification pour cet instrument.';
   }
-  if (!supported) return;
+  if (!supported && !eligibleForCheck) return;
   if (location.protocol === 'file:') {
-    $('company-market-status').textContent = 'La cotation nécessite le serveur local de l’essai.';
-    if (french) showPea(recentPeaReference(identity.isin));
+    if (supported) $('company-market-status').textContent = 'La cotation nécessite le serveur local de l’essai.';
+    if (eligibleForCheck) renderPeaEvidence($('company-pea-status'), recentPeaReference(peaIsin));
     return;
   }
   const state = current;
   if (state.pending) return state.pending;
   const now = Date.now();
-  const query = new URLSearchParams(french ? { isin: identity.isin } : { cik: identity.issuerCik, ticker: identity.ticker });
+  const query = supported && new URLSearchParams(french
+    ? { isin: identity.isin } : { cik: identity.issuerCik, ticker: identity.ticker });
   state.pending = Promise.all([
-    now >= state.marketUntil && refreshMarket(state, query),
-    french && now >= state.peaUntil && refreshPea(state, query),
+    supported && now >= state.marketUntil && refreshMarket(state, query),
+    eligibleForCheck && now >= state.peaUntil && refreshPea(state),
   ]).finally(() => { state.pending = null; });
   return state.pending;
 }

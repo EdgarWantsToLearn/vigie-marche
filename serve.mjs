@@ -3,12 +3,17 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import app from './dist/server/index.js';
 import { financeResponse } from './unified-gateway.mjs';
+import { createEmailAlerts, createResendSender } from './email-alerts.mjs';
+import { createBetaMetrics } from './beta-metrics.mjs';
 import { openHistoryDatabase } from './local-storage.mjs';
 
 const port = Number(process.env.VIGIE_PORT || 4178);
 const marketPort = Number(process.env.VIGIE_MARKET_PORT || 8765);
 const db = openHistoryDatabase(process.env.VIGIE_DATA_DIR || fileURLToPath(new URL('./.vigie-data/', import.meta.url)));
 const local = { DB: db };
+const betaMetrics = createBetaMetrics(db, { enabled: process.env.VIGIE_BETA_METRICS === '1' });
+const sendEmail = createResendSender(process.env);
+const emailAlerts = createEmailAlerts(db, { send: sendEmail, baseUrl: process.env.VIGIE_PUBLIC_URL || undefined });
 const context = { waitUntil(task) { Promise.resolve(task).catch(error => console.warn('Actualisation', error.message)); } };
 const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
 createServer(async (req, res) => {
@@ -22,7 +27,8 @@ createServer(async (req, res) => {
       headers: req.headers,
       ...(req.method === 'POST' && { body: Readable.toWeb(req), duplex: 'half' }),
     });
-    const response = await financeResponse(request, marketPort) ?? await app.fetch(request, local, context);
+    const response = await betaMetrics(request) ?? await emailAlerts.response(request)
+      ?? await financeResponse(request, marketPort) ?? await app.fetch(request, local, context);
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch {
@@ -31,6 +37,9 @@ createServer(async (req, res) => {
   }
 }).listen(port, '127.0.0.1', () => process.stdout.write('http://127.0.0.1:' + port + '\n'));
 
-const collect = () => context.waitUntil(app.fetch(new Request('http://127.0.0.1:' + port + '/api/refresh', { method: 'POST' }), local, context));
+const deliverEmail = () => context.waitUntil(emailAlerts.deliver());
+const collect = () => context.waitUntil(app.fetch(new Request('http://127.0.0.1:' + port + '/api/refresh', { method: 'POST' }), local, context)
+  .finally(deliverEmail));
+if (sendEmail) setInterval(deliverEmail, 30_000).unref();
 collect();
 setInterval(collect, 120_000).unref();

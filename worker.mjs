@@ -1,4 +1,7 @@
-import { readHistory } from './history-store.mjs';
+import { declarationReference } from './declaration.mjs';
+import { declarationPreview } from './declaration-preview.mjs';
+import previewImage from './assets/declaration-preview.png';
+import { readDeclaration, readHistory } from './history-store.mjs';
 import { collectMarket, readMarket } from './feed-store.mjs';
 import { peaResults } from './pea.mjs';
 import { getFunds } from './funds.mjs';
@@ -7,6 +10,7 @@ const page = /* PAGE_HTML */;
 const assets = /* PAGE_ASSETS */;
 const jsonHeaders = { 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' };
 const markets = ['FR', 'US'];
+const previewAsset = '/assets/declaration-preview.png';
 
 async function archiveLatest(db) {
   const feeds = await Promise.allSettled(markets.map(market => collectMarket(db, market)));
@@ -37,11 +41,24 @@ export default {
       return Response.json(result, { headers: { ...jsonHeaders, 'Cache-Control': 'no-store' }, status: result.sources.some(source => !source.error) ? 200 : 503 });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+    if (pathname.startsWith('/declaration/')) return declarationPreview(request, env.DB, page, previewAsset);
+    if (pathname === previewAsset) {
+      return new Response(request.method === 'HEAD' ? null : previewImage, {
+        headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
+      });
+    }
     if (pathname === '/api/pea') {
       return json(request, { instruments: await peaResults(searchParams.getAll('isin'), fetch, { ctx, origin: new URL(request.url).origin }) });
     }
     if (pathname === '/api/funds') {
       return json(request, await getFunds());
+    }
+    if (pathname === '/api/declaration') {
+      const reference = declarationReference(searchParams.get('market'), searchParams.get('id'));
+      if (!reference) return new Response('Référence invalide', { status: 400, headers: jsonHeaders });
+      const matching = await readDeclaration(env.DB, reference);
+      if (!matching.length) return new Response('Déclaration introuvable', { status: 404, headers: jsonHeaders });
+      return json(request, { rows: matching });
     }
     const market = pathname.endsWith('/fr') ? 'FR' : 'US';
     if (['/api/transactions/fr', '/api/transactions/us', '/api/transactions'].includes(pathname)) {

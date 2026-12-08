@@ -66,6 +66,7 @@ await build({
   format: 'esm',
   platform: 'browser',
   conditions: ['workerd'],
+  loader: { '.png': 'binary' },
   target: 'es2022',
   minify: true,
   legalComments: 'inline',

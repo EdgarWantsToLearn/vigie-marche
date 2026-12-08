@@ -16,6 +16,20 @@ node serve.mjs
 
 Ouvrez [Vigie Marché en local](http://127.0.0.1:4178). Le serveur consulte les flux publics BDIF et EDGAR. Si la SEC est inaccessible, le tableau identifie les données d’archives par leur statut. Vous pouvez arrêter le serveur avec Ctrl+C.
 
+## Alertes e-mail
+
+Sur le serveur Node, configurez les variables d’environnement `VIGIE_EMAIL_API_KEY` (clé Resend) et `VIGIE_EMAIL_FROM` (adresse d’expédition avec un domaine vérifié chez Resend). Le serveur doit rester lancé pour traiter les déclarations, même quand le navigateur est fermé. Conservez la clé côté serveur.
+
+Dans **Mon suivi**, ouvrez **Alertes e-mail**, indiquez votre adresse et activez les envois. Vigie Marché reprend les achats, les ventes et l’éventuel montant minimum réglés pour chaque société. Le même panneau permet de désactiver les envois. Le délai indiqué va de la publication officielle à l’acceptation du message par Resend. Il est omis quand le dépôt ne fournit pas d’heure précise.
+
+Les liens utilisent l’adresse avec laquelle vous ouvrez le serveur local. Si le service est déjà accessible sur une autre adresse, définissez `VIGIE_PUBLIC_URL` avec l’URL complète du site pour que les liens utilisent cette adresse. Pour modifier vos réglages, ouvrez **Mon suivi** dans le navigateur qui les a activés.
+
+## Mesures de la bêta
+
+Pour la bêta, lancez le serveur Node avec `VIGIE_BETA_METRICS=1`. Consultez les totaux dans **Plus → Outils → Mesures de la bêta**. Les compteurs distinguent les navigateurs visiteurs, les ajouts au suivi, les ouvertures de fiche depuis les alertes dans le site ou par e-mail, les retours sur un autre jour UTC et les copies de lien réussies.
+
+La période couvre 30 jours. Une même action répétée par un navigateur est comptée une seule fois dans chaque total. Les événements ne contiennent ni adresse e-mail, ni nom de société, ni adresse de page. Gardez les essais sur une instance et une base distinctes pour préserver les chiffres du pilote.
+
 ## Couverture
 
 Le fil présente les dernières déclarations reçues. Le volet AMF lit les PDF publics lorsque leur texte permet d’identifier la nature, la date et les détails de l’opération. La fiche AMF donne accès au document original. Le volet SEC couvre certaines opérations de dirigeants, d’administrateurs et de grands actionnaires aux États-Unis. Les achats et les ventes y portent respectivement les codes P et S. Le filtre dédié sélectionne les achats et ventes d’actions pour lesquels le dépôt permet d’établir une fonction dirigeante ou un rôle d’administrateur.

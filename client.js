@@ -1,9 +1,18 @@
 import { amount, isLeadershipTrade, normalize, rankParticipants } from './analysis.mjs';
 import { executionDateAtypical, mergeDisclosures, publishedWithin, withoutReplacedDuplicates } from './history.mjs';
+import { recordBetaEvent, startBetaMetrics } from './beta-client.js';
+import { declarationFromHash, declarationFromSharePath, declarationPath, declarationShareUrl, declaredPlans } from './declaration.mjs';
+import { loadPeaEvidence, renderPeaEvidence } from './company-market-panel.js';
+import { validIsin } from './isin.mjs';
 import { companyFromHash, companyPath, createPanels } from './panels.js';
+
+const shared = declarationFromSharePath(location.pathname);
+if (shared) history.replaceState(history.state, '', '/' + declarationPath(shared.market, shared.id));
 
 const $ = id => document.getElementById(id);
 const tabs = [...document.querySelectorAll('[data-kind]')];
+const feedSelects = ['market', 'order', 'owner'];
+const feedViewKey = 'vigie-marche:feed-view';
 const count = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 });
 const monetary = new Map();
 function formatCurrency(value, currency) {
@@ -41,6 +50,7 @@ let followupTimer;
 let lastPrimaryView = 'transactions';
 let ideasModule;
 let fundsModule;
+let declarationPeaController;
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -70,35 +80,50 @@ document.addEventListener('focusout', () => {
   }, 0);
 });
 
+function operationLabel(row) {
+  if (row.code === 'notice') return 'Consulter la déclaration';
+  const action = names[row.code] ?? row.nature ?? 'Autre opération';
+  return row.isShare && ['P', 'S'].includes(row.code) ? action + ' d’actions' : action;
+}
+
+function publicationParts(row) {
+  const format = filingFormats[row.market === 'FR' ? 'FR' : 'US'];
+  const timestamp = new Date(row.published);
+  return [format.day.format(timestamp), row.approximateTime ? '' : format.time.format(timestamp) + ' ' + format.city];
+}
+
+function executionDate(row) {
+  return row.date ? date.format(new Date(row.date + 'T12:00:00Z')) : '';
+}
+
 function tableRow(row) {
   const tr = document.createElement('tr');
   const isAmf = row.market === 'FR';
-  const format = filingFormats[isAmf ? 'FR' : 'US'];
-  const timestamp = new Date(row.published);
-  const published = node('td', format.day.format(timestamp));
-  if (!row.approximateTime) published.append(node('small', format.time.format(timestamp) + ' ' + format.city));
+  const [day, time] = publicationParts(row);
+  const published = node('td', day);
+  if (time) published.append(node('small', time));
   const issuer = document.createElement('td');
   const company = node('a', isAmf ? row.issuer : row.ticker || row.issuer, 'issuer-link' + (isAmf ? '' : ' ticker'));
   company.href = companyPath(isAmf ? 'FR' : 'US', row.issuer, row.isin);
   company.setAttribute('aria-label', 'Fiche société ' + row.issuer);
   if (isAmf) issuer.append(company, node('small', row.accession));
   else issuer.append(company, node('small', row.issuer));
+  const detail = node('a', 'Voir la déclaration', 'button primary-button declaration-link');
+  detail.href = declarationPath(isAmf ? 'FR' : 'US', row.id);
+  detail.setAttribute('aria-label', 'Voir la déclaration · ' + row.issuer + ' · ' + operationLabel(row));
+  issuer.append(detail);
   const owner = node('td', row.owner || '—');
   if (row.role) owner.append(node('small', row.role + (row.officerTitle ? ' · ' + row.officerTitle : '')));
   const operation = document.createElement('td');
   const tone = { P: ' buy', S: ' sell' }[row.code] ?? '';
-  let action = names[row.code] ?? row.nature ?? 'Autre opération';
-  if (row.code === 'notice') action = 'Consulter la déclaration';
-  else if (row.isShare && ['P', 'S'].includes(row.code)) action += ' d’actions';
-  operation.append(node('span', action, 'pill' + tone));
-  if (row.planned) operation.append(node('small', 'Plan 10b5-1 indiqué au dépôt'));
-  if (row.equityPlan) operation.append(node('small', 'Lié à un plan d’actions'));
+  operation.append(node('span', operationLabel(row), 'pill' + tone));
+  for (const plan of declaredPlans(row)) operation.append(node('small', plan, 'plan-label'));
   if (row.correction || row.form === '4/A') operation.append(node('small', 'Dépôt rectificatif'));
   const quantity = node('td', row.shares === null ? '—' : count.format(row.shares), 'number');
   const total = amount(row);
   const estimate = node('td', total === null ? '—' : formatCurrency(total, row.currency), 'number');
   if (row.price !== null && row.currency) estimate.title = count.format(row.price) + ' ' + row.currency + ' par titre';
-  const execution = node('td', row.date ? date.format(new Date(row.date + 'T12:00:00Z')) : '—');
+  const execution = node('td', executionDate(row) || '—');
   if (executionDateAtypical(row)) execution.append(node('small', 'Date déclarée à vérifier'));
   const source = document.createElement('td');
   const link = node('a', isAmf ? 'Fiche AMF' : 'Form ' + row.form, 'source');
@@ -119,6 +144,144 @@ function tableRow(row) {
   return tr;
 }
 
+function declarationStatus(message) {
+  updateText('declaration-status', message);
+  $('declaration-status').hidden = !message;
+}
+
+async function renderDeclarationPea(row, isFiling) {
+  $('declaration-pea').hidden = isFiling;
+  if (isFiling) return;
+
+  const target = $('declaration-pea-status');
+  const isin = typeof row.isin === 'string' && validIsin(row.isin) ? row.isin : null;
+  updateText('declaration-isin', isin ?? 'Non renseigné');
+  if (!isin) {
+    target.textContent = 'Éligibilité au PEA non vérifiée faute d’ISIN dans les données du dépôt.';
+    return;
+  }
+
+  target.textContent = 'Vérification de l’éligibilité au PEA…';
+  const controller = new AbortController();
+  declarationPeaController = controller;
+  try {
+    const evidence = await loadPeaEvidence(isin, controller.signal);
+    if (!controller.signal.aborted) renderPeaEvidence(target, evidence);
+  } catch {
+    if (!controller.signal.aborted) target.textContent = 'Vérification PEA indisponible.';
+  }
+}
+
+function renderDeclaration(reference, rows) {
+  const row = rows[0];
+  const isFiling = reference.id === reference.accession && row.code !== 'notice';
+  updateText('declaration-title', row.issuer || 'Déclaration');
+  declarationStatus(isFiling ? 'Choisis une opération de ce dépôt.' :
+    row.code === 'notice' ? 'Les détails de cette opération sont à consulter dans le dépôt officiel.' : '');
+  const total = amount(row);
+  for (const [field, value] of Object.entries({
+    operation: row.code === 'notice' ? '' : operationLabel(row),
+    amount: total === null ? '' : formatCurrency(total, row.currency),
+    owner: row.owner,
+    role: [row.role, row.officerTitle].filter(Boolean).join(' · '),
+    execution: [executionDate(row), executionDateAtypical(row) ? 'Date déclarée à vérifier' : ''].filter(Boolean).join(' · '),
+    publication: publicationParts({ ...row, market: reference.market }).filter(Boolean).join(' · '),
+  })) {
+    const element = $('declaration-' + field);
+    element.parentElement.hidden = isFiling && field !== 'publication';
+    element.textContent = value || 'Non renseigné';
+  }
+  const plans = $('declaration-plans');
+  plans.replaceChildren(...declaredPlans(row).map(plan => node('span', plan, 'plan-label')));
+  plans.hidden = isFiling || !plans.childElementCount;
+  $('declaration-company').href = companyPath(reference.market, row.issuer, isFiling ? null : row.isin);
+  panels.setDeclarationCompany({ market: reference.market, issuer: row.issuer });
+  renderDeclarationPea(row, isFiling);
+  const link = $('declaration-source');
+  link.href = row.source;
+  link.textContent = reference.market === 'FR' ? 'Ouvrir le dépôt AMF' : 'Ouvrir le dépôt SEC';
+  $('declaration-share').hidden = location.protocol === 'file:';
+  $('declaration-share-url').value = declarationShareUrl(location.href, reference.market, reference.id);
+  $('declaration-actions').hidden = false;
+  $('declaration-card').hidden = false;
+  if (reference.origin) recordBetaEvent('alert-' + reference.origin);
+
+  if (isFiling) {
+    const list = $('declaration-operations');
+    list.replaceChildren(...rows.map(item => {
+      const total = amount(item);
+      const label = [operationLabel(item), executionDate(item), total === null ? '' : formatCurrency(total, item.currency)].filter(Boolean);
+      const link = node('a', label.join(' · '), 'source');
+      link.href = declarationPath(reference.market, item.id);
+      const entry = document.createElement('li');
+      entry.append(link);
+      return entry;
+    }));
+    list.hidden = false;
+  }
+}
+
+async function showDeclaration() {
+  const hash = location.hash;
+  const reference = declarationFromHash(hash);
+  updateText('declaration-title', 'Déclaration');
+  $('declaration-card').hidden = true;
+  $('declaration-actions').hidden = true;
+  $('declaration-operations').hidden = true;
+  $('declaration-share-fallback').hidden = true;
+  updateText('declaration-share-status', '');
+  if (!reference) {
+    declarationStatus('Ce lien de déclaration est invalide.');
+    return;
+  }
+
+  const { market, accession, id } = reference;
+  const byAccession = rows => rows.filter(row => row.accession === accession);
+  const localRows = mergeDisclosures(byAccession(histories[market]), byAccession(feeds[market]));
+  const matching = id === accession ? localRows : localRows.filter(row => row.id === id);
+  if (matching.length && matching[0].code !== 'notice') {
+    renderDeclaration(reference, matching);
+    return;
+  }
+
+  declarationStatus('Recherche de la déclaration…');
+  let unavailable = false;
+  let rows = [];
+  if (location.protocol !== 'file:') {
+    try {
+      const query = new URLSearchParams({ market, id });
+      const response = await fetch('/api/declaration?' + query, { signal: AbortSignal.timeout(8000) });
+      if (response.ok) ({ rows } = await response.json());
+      else if (response.status !== 404) unavailable = true;
+    } catch {
+      unavailable = true;
+    }
+  }
+  if (location.hash !== hash) return;
+  if (rows.length || matching.length) renderDeclaration(reference, rows.length ? rows : matching);
+  else declarationStatus(unavailable ? 'Déclaration momentanément indisponible. Réessaie dans un instant.' :
+    'Cette opération est introuvable dans les déclarations disponibles.');
+}
+
+async function shareDeclaration() {
+  const hash = location.hash;
+  const input = $('declaration-share-url');
+  try {
+    await navigator.clipboard.writeText(input.value);
+    recordBetaEvent('share');
+    if (location.hash !== hash) return;
+    $('declaration-share-fallback').hidden = true;
+    const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+    updateText('declaration-share-status', local ? 'Lien copié. Il fonctionne sur cet ordinateur.' : 'Lien copié.');
+  } catch {
+    if (location.hash !== hash) return;
+    $('declaration-share-fallback').hidden = false;
+    updateText('declaration-share-status', 'Copie le lien sélectionné ci-dessous.');
+    input.focus();
+    input.select();
+  }
+}
+
 function render() {
   const market = $('market').value;
   const isFrance = market === 'FR';
@@ -133,7 +296,9 @@ function render() {
     return matchesKind && matchesOwner && matchesLeadership && normalize([row.ticker, row.issuer, row.owner, row.accession, row.role].join(' ')).includes(query);
   });
   const newestFirst = (a, b) => Date.parse(b.published) - Date.parse(a.published);
-  if ($('order').value === 'amount') filtered.sort((a, b) => {
+  const order = $('order');
+  updateText('order-help', order.selectedOptions[0].dataset.help);
+  if (order.value === 'amount') filtered.sort((a, b) => {
     const first = amount(a), second = amount(b);
     if (first === null || second === null) return ((second ?? -1) - (first ?? -1)) || newestFirst(a, b);
     return a.currency.localeCompare(b.currency) || second - first || newestFirst(a, b);
@@ -299,6 +464,7 @@ function focusContent(target, scrollTarget = target) {
 
 function showView(focusHeading = false) {
   deferredRenders.clear();
+  declarationPeaController?.abort();
   const analysis = location.hash === '#analyse';
   const ideas = location.hash === '#idees';
   const funds = location.hash === '#fonds';
@@ -306,15 +472,17 @@ function showView(focusHeading = false) {
   const advanced = location.hash === '#outils';
   const watch = location.hash === '#suivi';
   const company = companyFromHash(location.hash);
-  const transactions = location.hash === '#transactions' || location.hash === '#sources';
-  const home = !transactions && !analysis && !ideas && !funds && !explorer && !advanced && !watch && !company;
-  if (!company) lastPrimaryView = home ? 'accueil' : analysis ? 'analyse' : ideas ? 'idees' : watch ? 'suivi' : 'transactions';
+  const declaration = location.hash === '#declaration' || location.hash.startsWith('#declaration/');
+  const sources = location.hash === '#sources';
+  const transactions = location.hash === '#transactions' || sources;
+  const home = !transactions && !analysis && !ideas && !funds && !explorer && !advanced && !watch && !company && !declaration;
+  if (!company && !declaration) lastPrimaryView = home ? 'accueil' : analysis ? 'analyse' : ideas ? 'idees' : watch ? 'suivi' : 'transactions';
   if (company) {
     $('company-back').href = '#' + lastPrimaryView;
     $('company-back').textContent = { accueil: 'Retour à l’accueil', analyse: 'Retour à l’analyse', idees: 'Retour aux idées d’achat', suivi: 'Retour à mon suivi', transactions: 'Retour aux transactions' }[lastPrimaryView];
   }
-  $('hero').hidden = !transactions;
   $('transaction-view').hidden = !transactions;
+  $('sources').hidden = !transactions;
   $('accueil').hidden = !home;
   $('analyse').hidden = !analysis;
   $('idees').hidden = !ideas;
@@ -322,14 +490,31 @@ function showView(focusHeading = false) {
   $('explorer').hidden = !explorer;
   $('outils').hidden = !advanced;
   $('societe').hidden = !company;
+  $('declaration').hidden = !declaration;
   $('suivi').hidden = !watch;
-  for (const [id, active] of [['home-nav', home], ['transactions-nav', transactions], ['analysis-nav', analysis], ['ideas-nav', ideas], ['funds-nav', funds], ['explorer-nav', explorer], ['advanced-nav', advanced], ['watch-nav', watch]]) {
+  for (const [id, active] of [['home-nav', home], ['transactions-nav', transactions && !sources], ['analysis-nav', analysis], ['ideas-nav', ideas], ['funds-nav', funds], ['explorer-nav', explorer], ['advanced-nav', advanced], ['watch-nav', watch], ['source-nav', sources]]) {
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
+  $('nav-more').open = false;
   panels.setCompany(company);
+  panels.setDeclarationCompany(null);
   panels.render(true);
   if (transactions) render();
+  if (declaration) {
+    const saved = history.state?.declarationReturn;
+    const viaAlert = declarationFromHash(location.hash)?.origin;
+    const previous = ['accueil', 'suivi'].includes(lastPrimaryView) ? lastPrimaryView : 'transactions';
+    const returnView = viaAlert ? 'suivi' : saved?.hash === location.hash ? saved.view : previous;
+    if (saved?.hash !== location.hash) {
+      history.replaceState({ ...history.state, declarationReturn: { hash: location.hash, view: returnView } }, '');
+    }
+    $('declaration-back').href = '#' + returnView;
+    updateText('declaration-back', {
+      accueil: 'Retour à l’accueil', suivi: 'Retour à mon suivi', transactions: 'Retour aux déclarations',
+    }[returnView]);
+    showDeclaration();
+  }
   if (home || analysis || ideas || watch || company || panels.hasWatches()) refreshHistory();
   if (home) updateHome();
   if (analysis) renderAnalysis();
@@ -353,11 +538,11 @@ function showView(focusHeading = false) {
     else if (advanced) focusContent($('advanced-title'), $('outils'));
     else if (watch) focusContent($('watch-title'), $('suivi'));
     else if (company) focusContent($('company-title'), $('societe'));
-    else if (location.hash === '#transactions') focusContent($('feed-title'), $('transactions'));
-    else if (location.hash === '#sources') {
+    else if (declaration) focusContent($('declaration-title'), $('declaration'));
+    else if (sources) {
       $('sources').open = true;
       focusContent($('sources-heading'), $('sources'));
-    } else focusContent($('transactions-title'), $('haut'));
+    } else focusContent($('feed-title'), $('transactions'));
   }
 }
 
@@ -462,20 +647,61 @@ async function update(forceHistory = false, retries = 4) {
   }
 }
 
+function setFeedKind(value) {
+  kind = value;
+  for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.kind === kind));
+}
+
+function rememberFeedView() {
+  const selected = Object.fromEntries(feedSelects.map(id => [id, $(id).value]));
+  try {
+    sessionStorage.setItem(feedViewKey, JSON.stringify({
+      ...selected, kind, query: $('query').value, leadership: $('leadership').checked,
+      expanded: $('extra-filters').open, limit: feedLimit,
+    }));
+  } catch { /* The current page still keeps its controls. */ }
+}
+
+function restoreFeedView() {
+  let saved;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(feedViewKey));
+  } catch {
+    return;
+  }
+  if (!saved) return;
+  for (const id of feedSelects) {
+    const select = $(id);
+    if ([...select.options].some(option => option.value === saved[id])) select.value = saved[id];
+  }
+  if (tabs.some(tab => tab.dataset.kind === saved.kind)) setFeedKind(saved.kind);
+  if (typeof saved.query === 'string') $('query').value = saved.query;
+  $('leadership').checked = saved.leadership === true;
+  $('extra-filters').open = saved.expanded === true;
+  if (Number.isSafeInteger(saved.limit) && saved.limit >= 20) feedLimit = saved.limit;
+}
+
 function filterChanged() {
   feedLimit = 20;
+  rememberFeedView();
   render();
 }
 
+restoreFeedView();
 tabs.forEach(button => button.addEventListener('click', () => {
-  kind = button.dataset.kind;
-  tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+  setFeedKind(button.dataset.kind);
   filterChanged();
 }));
 $('query').addEventListener('input', filterChanged);
-for (const id of ['market', 'leadership', 'owner', 'order']) $(id).addEventListener('change', filterChanged);
-$('feed-more').addEventListener('click', () => { feedLimit += 20; render(); });
+for (const id of [...feedSelects, 'leadership']) $(id).addEventListener('change', filterChanged);
+$('extra-filters').addEventListener('toggle', rememberFeedView);
+$('feed-more').addEventListener('click', () => {
+  feedLimit += 20;
+  rememberFeedView();
+  render();
+});
 $('refresh').addEventListener('click', () => update());
+$('declaration-share').addEventListener('click', shareDeclaration);
 $('home-refresh').addEventListener('click', () => update(true).then(() => updateHome(true)));
 const panels = createPanels({ getRows: getHistoryRows, tableRow, formatCurrency, refresh: () => update(true) });
 $('analysis-refresh').addEventListener('click', () => update(true));
@@ -490,6 +716,16 @@ window.addEventListener('hashchange', () => showView(true));
 $('skip-link').addEventListener('click', event => {
   event.preventDefault();
   focusContent($('haut'));
+});
+const moreNav = $('nav-more');
+document.addEventListener('click', event => {
+  if (moreNav.open && !moreNav.contains(event.target)) moreNav.open = false;
+});
+moreNav.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && moreNav.open) {
+    moreNav.open = false;
+    moreNav.querySelector('summary').focus();
+  }
 });
 document.querySelector('.mast').addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
@@ -515,3 +751,4 @@ if (location.protocol === 'file:') {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
 }
 showView(Boolean(location.hash));
+startBetaMetrics();

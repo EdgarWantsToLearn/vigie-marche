@@ -1,4 +1,4 @@
-import { companyPath } from './panels.js';
+import { declarationPath } from './declaration.mjs';
 import { checkEligibility } from './ideas-panel.js';
 import { findEligibleCandidates } from './ideas.mjs';
 import { homeCandidates, moveSincePublication } from './home-signals.mjs';
@@ -54,7 +54,9 @@ function card(item, eligibility) {
   if (item.unidentifiedSales.length) reasons.push(count(item.unidentifiedSales.length, 'vente sans ISIN', 'ventes sans ISIN') + ' pour la société.');
   const quote = make('p', 'Recherche des clôtures après le dépôt…', 'view-note');
   const actions = make('div', '', 'ideas-split idea-evidence');
-  actions.append(link('Voir la fiche', companyPath('FR', item.issuer, item.isin), 'button active-button'));
+  const declaration = link('Voir la déclaration', declarationPath('FR', item.publication.id), 'button primary-button');
+  declaration.setAttribute('aria-label', 'Voir la déclaration · ' + item.issuer);
+  actions.append(declaration);
   if (item.publication.source) actions.append(link('Dépôt AMF', item.publication.source, 'source', true));
   if (eligibility.source) actions.append(link('Source PEA', eligibility.source, 'source', true));
   article.append(header, make('p', reasons.join(' '), 'idea-buying'),
@@ -70,7 +72,7 @@ export function renderHome(rows, historyStatus, force = false) {
   const results = $('home-results');
   const candidates = homeCandidates(rows);
   const signature = JSON.stringify([historyStatus, ...candidates.map(item => [
-    item.isin, item.publication.published, item.recentBuys.length, item.cluster, item.sales.length, item.unidentifiedSales.length,
+    item.isin, item.publication.id, item.publication.published, item.recentBuys.length, item.cluster, item.sales.length, item.unidentifiedSales.length,
   ])]);
   if (current?.signature === signature && (current.pending || (!force && Date.now() < current.until))) return;
   const state = { signature, pending: true, until: Date.now() + 180_000 };

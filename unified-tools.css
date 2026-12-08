@@ -6,7 +6,7 @@
 .tool-form>.button{justify-self:start}
 .tool-fields{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px}
 .tool-field{display:flex;flex:0 1 11rem;flex-direction:column;min-width:0;gap:4px;font-size:13px;color:var(--muted)}
-.tool-field select,.tool-field input{min-height:40px;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#121814;color:var(--ink)}
+.tool-field select,.tool-field input{min-height:40px;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
 .tool-symbols{min-width:0;margin:0;padding:7px 0 0;border:0}
 .tool-symbols legend{padding:0;font-size:13px;color:var(--muted)}
 .tool-symbol-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:4px 10px}

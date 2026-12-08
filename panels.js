@@ -3,7 +3,10 @@ import { clusteredPurchases, companyKey, companyTrades, matchingAlerts, publishe
 import { watchSnapshot, watchStorage } from './watch-export.mjs';
 import { watchImportEvent } from './watch-import.mjs';
 import { validIsin } from './isin.mjs';
-import { companyInstrument, resolveInstrument } from './instrument-identity.mjs';
+import { createEmailSettings } from './email-settings.js';
+import { recordBetaEvent } from './beta-client.js';
+import { declarationPath, declaredPlans } from './declaration.mjs';
+import { companyDisclosureIsin, companyInstrument, resolveInstrument } from './instrument-identity.mjs';
 import { renderCompanyMarket } from './company-market-panel.js';
 
 const $ = id => document.getElementById(id);
@@ -55,7 +58,9 @@ function select(options, selected) {
 
 export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   let watches = loadWatches();
+  const emailSettings = createEmailSettings(() => watches);
   let currentCompany = null;
+  let declarationCompany = null;
   let companyLimit = 20;
   let watchAlerts = [];
 
@@ -66,14 +71,27 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   function persist() {
     try { localStorage.setItem(watchStorage, JSON.stringify(watches)); }
     catch { /* The list remains usable for the current page. */ }
+    emailSettings.sync();
   }
 
   function toggleWatch(market, issuer) {
     const existing = watchFor(market, issuer);
     if (existing) watches = watches.filter(watch => watch !== existing);
-    else watches.push({ market, issuer, side: 'all', minimum: 0, currency: market === 'FR' ? 'EUR' : 'USD', since: Date.now(), seenIds: [] });
+    else {
+      watches.push({ market, issuer, side: 'all', minimum: 0, currency: market === 'FR' ? 'EUR' : 'USD', since: Date.now(), seenIds: [] });
+      recordBetaEvent('follow');
+    }
     persist();
     renderCurrent(true);
+  }
+
+  function renderFollow(control, company) {
+    control.hidden = !company?.issuer;
+    if (control.hidden) return;
+    const following = Boolean(watchFor(company.market, company.issuer));
+    control.textContent = following ? 'Ne plus suivre' : 'Suivre cette société';
+    control.classList.toggle('primary-button', !following);
+    control.setAttribute('aria-pressed', String(following));
   }
 
   function companyStat(label, value) {
@@ -92,16 +110,17 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       : identity?.issuerCik ? filings.filter(row => resolveInstrument(row).instrument?.ticker === identity.ticker)
         : filings;
     const rows = publishedWithin(scoped, days);
-    renderCompanyMarket(identity);
+    const disclosedIsin = companyDisclosureIsin(filings, isin);
+    $('company-pea').hidden = market !== 'FR' && !disclosedIsin;
+    $('company-pea-isin').textContent = disclosedIsin ?? 'Non identifié dans les dépôts disponibles';
+    renderCompanyMarket(identity, disclosedIsin);
     const leadership = rows.filter(isLeadershipTrade);
     const buyers = clusteredPurchases(leadership);
-    const planned = leadership.filter(row => row.planned || row.equityPlan).length;
+    const planned = rows.filter(row => declaredPlans(row).length).length;
     const corrections = new Set(rows.filter(row => row.correction || row.form === '4/A').map(row => row.accession));
-    const following = Boolean(watchFor(market, issuer));
     $('company-title').textContent = issuer;
-    $('company-follow').textContent = following ? 'Ne plus suivre' : 'Suivre cette société';
-    $('company-follow').setAttribute('aria-pressed', String(following));
-    const exact = isin ?? (identity?.issuerCik ? identity.ticker : '');
+    renderFollow($('company-follow'), company);
+    const exact = identity?.issuerCik ? identity.ticker : '';
     $('company-meta').textContent = labels[market] + (exact ? ' · ' + exact : '') + ' · ' + new Set(rows.map(row => row.accession)).size +
       ' dépôts enregistrés · période basée sur la publication';
     $('company-cards').replaceChildren(companyStat('Achats d’actions', leadership.filter(row => row.code === 'P').length),
@@ -111,13 +130,16 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       ? buyers + ' déclarants différents ont signalé un achat dans un même intervalle de 7 jours, selon les dates d’exécution.'
       : 'Les achats et ventes des dirigeants sont comptés ci-dessus. Les autres opérations restent visibles dans le tableau.';
     const body = $('company-rows');
-    const visible = rows.slice(0, companyLimit);
-    $('company-count').textContent = visible.length + ' / ' + rows.length + ' opérations';
-    $('company-more').hidden = visible.length === rows.length;
-    if (rows.length) body.replaceChildren(...visible.map(tableRow));
+    const kind = $('company-kind').value;
+    const filtered = kind === 'all' ? rows : rows.filter(row =>
+      kind === 'trades' ? row.code === 'P' || row.code === 'S' : row.code === kind);
+    const visible = filtered.slice(0, companyLimit);
+    $('company-count').textContent = visible.length + ' / ' + filtered.length + ' opérations';
+    $('company-more').hidden = visible.length === filtered.length;
+    if (filtered.length) body.replaceChildren(...visible.map(tableRow));
     else {
       const tr = make('tr', '');
-      const td = make('td', 'Aucun dépôt enregistré pour cette société sur la période choisie.', 'empty');
+      const td = make('td', rows.length ? 'Aucune opération pour ce filtre sur la période choisie.' : 'Aucun dépôt enregistré pour cette société sur la période choisie.', 'empty');
       td.colSpan = 8;
       tr.append(td);
       body.replaceChildren(tr);
@@ -142,7 +164,7 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       const title = make('div', '');
       title.append(companyAnchor(market, issuer), make('small', labels[market]));
       const following = Boolean(watchFor(market, issuer));
-      item.append(title, button(following ? 'Ne plus suivre' : 'Suivre', () => toggleWatch(market, issuer)));
+      item.append(title, button(following ? 'Ne plus suivre' : 'Suivre', () => toggleWatch(market, issuer), following ? 'button' : 'button primary-button'));
       results.append(item);
     }
     if (!catalog.size) results.append(make('li', 'Aucune société correspondante dans les dépôts enregistrés.', 'watch-empty'));
@@ -180,8 +202,11 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
 
   function renderWatches() {
     const target = $('watch-companies');
+    $('watch-search-hint').hidden = watches.length > 0;
+    $('watch-export').hidden = watches.length === 0;
+    $('watch-export-status').hidden = true;
     if (!watches.length) {
-      target.replaceChildren(make('p', 'Ta liste est vide. Recherche une société ou suis-la depuis sa fiche.', 'watch-empty'));
+      target.replaceChildren();
       return;
     }
     const list = make('ul', '', 'watch-list');
@@ -211,7 +236,10 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   function renderAlerts() {
     const target = $('watch-alerts');
     if (!watchAlerts.length) {
-      target.replaceChildren(make('p', 'Aucune opération correspondant à tes alertes depuis le début de ton suivi.', 'watch-empty'));
+      const empty = watches.length
+        ? 'Aucune nouvelle déclaration ne correspond à tes alertes pour le moment.'
+        : 'Les prochaines déclarations des sociétés que tu suivras apparaîtront ici.';
+      target.replaceChildren(make('p', empty, 'watch-empty'));
       return;
     }
     const list = make('ul', '', 'watch-list');
@@ -229,6 +257,8 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       }
       item.append(caption);
       if (unread) item.append(make('span', 'Nouveau', 'alert-new'));
+      const detail = Object.assign(make('a', 'Voir la déclaration', 'source'), { href: declarationPath(market, row.id, 'site') });
+      item.append(detail);
       list.append(item);
     }
     target.replaceChildren(list);
@@ -236,6 +266,7 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
 
   function renderCurrent(refreshSettings = false) {
     recalculateAlerts();
+    if (declarationCompany) renderFollow($('declaration-follow'), declarationCompany);
     if (!$('societe').hidden && currentCompany) renderCompany(currentCompany);
     if (!$('suivi').hidden) {
       renderSearch();
@@ -244,59 +275,52 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     }
   }
 
+  $('declaration-follow').addEventListener('click', () => {
+    if (declarationCompany?.issuer) toggleWatch(declarationCompany.market, declarationCompany.issuer);
+  });
   $('company-follow').addEventListener('click', () => {
     if (currentCompany) toggleWatch(currentCompany.market, currentCompany.issuer);
   });
-  $('company-days').addEventListener('change', () => {
-    companyLimit = 20;
-    if (currentCompany) renderCompany(currentCompany);
-  });
+  for (const id of ['company-days', 'company-kind']) {
+    $(id).addEventListener('change', () => {
+      companyLimit = 20;
+      if (currentCompany) renderCompany(currentCompany);
+    });
+  }
   $('company-more').addEventListener('click', () => {
     companyLimit += 20;
     if (currentCompany) renderCompany(currentCompany);
   });
   $('watch-search').addEventListener('input', renderSearch);
-  $('watch-refresh').addEventListener('click', refresh);
+  $('watch-refresh').addEventListener('click', () => {
+    refresh();
+    emailSettings.refresh();
+  });
   function reloadWatches() {
     watches = loadWatches();
+    emailSettings.sync();
     renderCurrent(true);
   }
   window.addEventListener(watchImportEvent, reloadWatches);
   window.addEventListener('storage', event => {
     if (event.key === watchStorage) reloadWatches();
   });
-  const snapshot = make('details', '', 'watch-config');
-  const snapshotContent = make('pre', '');
-  snapshotContent.style.overflow = 'auto';
-  snapshotContent.tabIndex = 0;
-  const snapshotDownload = button('Télécharger le JSON', () => {
-    const json = refreshSnapshot();
-    if (json === null) return;
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const link = Object.assign(make('a', ''), { href: url, download: 'vigie-marche-suivi-v1.json' });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-  snapshotDownload.disabled = true;
-  snapshot.append(make('summary', 'Exporter le suivi enregistré'), snapshotContent, snapshotDownload);
-
-  function refreshSnapshot() {
+  $('watch-download').addEventListener('click', () => {
+    const status = $('watch-export-status');
+    status.hidden = true;
     try {
       const json = JSON.stringify(watchSnapshot(localStorage), null, 2);
-      snapshotContent.textContent = json;
-      snapshotDownload.disabled = false;
-      return json;
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const link = Object.assign(make('a', ''), { href: url, download: 'vigie-marche-suivi-v1.json' });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      snapshotContent.textContent = 'Le suivi enregistré dans ce navigateur est illisible ou inaccessible.';
-      snapshotDownload.disabled = true;
-      return null;
+      status.textContent = 'Le suivi enregistré dans ce navigateur est illisible ou inaccessible.';
+      status.hidden = false;
     }
-  }
-
-  snapshot.addEventListener('toggle', () => {
-    if (snapshot.open) refreshSnapshot();
   });
-  $('watch-companies').after(snapshot);
   $('watch-read').addEventListener('click', () => {
     for (const { row, unread } of watchAlerts) {
       if (!unread) continue;
@@ -317,6 +341,10 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
         if (!company) renderCompanyMarket(null);
       }
       currentCompany = company;
+    },
+    setDeclarationCompany(company) {
+      declarationCompany = company;
+      renderFollow($('declaration-follow'), company);
     },
     hasWatches: () => watches.length > 0,
   };

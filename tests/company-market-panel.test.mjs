@@ -70,3 +70,30 @@ test('company market keeps PEA independent, ignores obsolete responses and dedup
   assert.match(status.textContent, /Aucun cours disponible/);
   assert.match(pea.textContent, /Éligible au PEA.*5 déc\. 2026.*Source Euronext/);
 });
+
+test('PEA evidence can be loaded for a declared ISIN without a verified quote', async t => {
+  const targets = new Map(['company-market-status', 'company-market-content', 'company-pea-status']
+    .map(id => [id, new Element()]));
+  globalThis.document = {
+    getElementById: id => targets.get(id),
+    createElement: tag => new Element(tag),
+  };
+  globalThis.location = { protocol: 'https:' };
+  t.after(() => { delete globalThis.document; delete globalThis.location; });
+
+  const isin = 'FR0000121204';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async path => {
+    calls.push(path);
+    return Response.json({ instruments: { [isin]: {
+      status: 'eligible', provider: 'Euronext', checkedOn: '2026-12-08',
+      source: 'https://live.euronext.com/', expiresAt: Date.now() + 60_000,
+    } } });
+  });
+
+  await renderCompanyMarket(null, isin);
+  assert.deepEqual(calls, ['/api/pea?isin=' + isin]);
+  const pea = targets.get('company-pea-status');
+  assert.match(pea.textContent, /Éligible au PEA.*8 déc\. 2026.*Source Euronext/);
+  assert.equal(pea.children.find(child => child instanceof Element).href, 'https://live.euronext.com/');
+});
