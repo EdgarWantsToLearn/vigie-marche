@@ -30,7 +30,7 @@ export async function declarationPreview(request, db, page, imagePath) {
     'og:title': title,
     'og:description': description,
     'og:type': 'article',
-    'og:site_name': 'Vigie Marché',
+    'og:site_name': 'Vigie Marché by Everse',
     'og:locale': 'fr_FR',
     'og:url': canonical,
     'og:image': new URL(imagePath, url.origin).href,
@@ -39,7 +39,7 @@ export async function declarationPreview(request, db, page, imagePath) {
     'og:image:height': '630',
   }).map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`).join('\n');
   const html = page
-    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + ' · Vigie Marché</title>')
+    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + ' · Vigie Marché by Everse</title>')
     .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">')
     .replace('<!-- DECLARATION_PREVIEW -->', () => tags + '\n<link rel="canonical" href="' + escapeHtml(canonical) + '">');
 

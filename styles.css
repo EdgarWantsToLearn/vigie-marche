@@ -257,6 +257,13 @@ button[aria-disabled="true"]{opacity:.6;cursor:wait}
   white-space: nowrap;
 }
 
+.brand-credit {
+  color: var(--muted);
+  font-size: .75em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .mast nav {
   display: flex;
   align-items: center;
