@@ -1,7 +1,7 @@
 import { instrumentCatalog } from './instrument-identity.mjs';
 import { companyMarketResponse } from './quote-bridge.mjs';
 
-const tools = new Set(['price', 'screener', 'compare', 'backtest', 'options', 'execution', 'anomalies', 'report']);
+const tools = new Set(['history', 'price', 'screener', 'compare', 'backtest', 'options', 'execution', 'anomalies', 'report']);
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const error = (status, code) => Response.json({ error: { code } }, { status, headers });
 
