@@ -16,3 +16,10 @@ test('counts one event per filing and ignores non-buy/sell operations', () => {
   const rows = [{accession:'a', published:'2026-01-02', code:'P'}, {accession:'a', published:'2026-01-02', code:'S'}, {accession:'b', published:'2026-01-02', code:'M'}];
   assert.equal(publicationImpact(rows, [], [], 'FR').length, 1);
 });
+
+test('uses the stated filing day for date-only 13F publications', () => {
+  const bars = [{timestamp:'2026-11-16T00:00:00-05:00',close:100},{timestamp:'2026-11-17T00:00:00-05:00',close:101},{timestamp:'2026-11-18T00:00:00-05:00',close:102}];
+  const result = publicationImpact([{accession:'13f',published:'2026-11-16',code:'P'}],bars,bars,'US')[0];
+  assert.equal(result.baseline,'2026-11-17');
+  assert.equal(result.horizons[1].excess,0);
+});
