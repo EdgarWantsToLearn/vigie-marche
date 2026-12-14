@@ -11,8 +11,12 @@ export async function renderPublicationImpact(identity, filings, market) {
   const status = $('company-impact-status');
   const body = $('company-impact-rows');
   body.replaceChildren();
-  if (!identity?.yahooSymbol || !filings?.length) {
-    status.textContent = 'Aucun titre vérifié ou aucune déclaration pour cette période.';
+  if (!identity?.yahooSymbol) {
+    status.textContent = 'Aucun titre vérifié pour calculer les rendements.';
+    return;
+  }
+  if (!filings?.length) {
+    status.textContent = 'Titre vérifié. Aucune déclaration sur la période choisie.';
     return;
   }
   controller = new AbortController();

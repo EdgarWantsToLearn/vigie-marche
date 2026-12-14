@@ -132,7 +132,9 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     $('company-cards').replaceChildren(companyStat('Achats d’actions', leadership.filter(row => row.code === 'P').length),
       companyStat('Ventes d’actions', leadership.filter(row => row.code === 'S').length),
       companyStat('Opérations liées à un plan', planned), companyStat('Dépôts rectificatifs', corrections.size));
-    $('company-context').textContent = buyers > 1
+    $('company-context').textContent = !rows.length
+      ? 'Aucune opération enregistrée dans les données chargées pour cette période.'
+      : buyers > 1
       ? buyers + ' déclarants différents ont signalé un achat dans un même intervalle de 7 jours, selon les dates d’exécution.'
       : 'Les achats et ventes des dirigeants sont comptés ci-dessus. Les autres opérations restent visibles dans le tableau.';
     const body = $('company-rows');
