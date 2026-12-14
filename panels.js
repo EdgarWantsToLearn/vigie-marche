@@ -8,6 +8,7 @@ import { recordBetaEvent } from './beta-client.js';
 import { declarationPath, declaredPlans } from './declaration.mjs';
 import { companyDisclosureIsin, companyInstrument, resolveInstrument } from './instrument-identity.mjs';
 import { renderCompanyMarket } from './company-market-panel.js';
+import { renderPublicationImpact } from './event-impact-panel.js';
 
 const $ = id => document.getElementById(id);
 const make = (name, value, className) => Object.assign(document.createElement(name), { textContent: value, className: className ?? '' });
@@ -114,6 +115,7 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     $('company-pea').hidden = market !== 'FR' && !disclosedIsin;
     $('company-pea-isin').textContent = disclosedIsin ?? 'Non identifié dans les dépôts disponibles';
     renderCompanyMarket(identity, disclosedIsin);
+    renderPublicationImpact(identity, rows, market);
     const leadership = rows.filter(isLeadershipTrade);
     const buyers = clusteredPurchases(leadership);
     const planned = rows.filter(row => declaredPlans(row).length).length;
@@ -338,7 +340,7 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       if (currentCompany?.market !== company?.market || currentCompany?.issuer !== company?.issuer ||
           currentCompany?.isin !== company?.isin) {
         companyLimit = 20;
-        if (!company) renderCompanyMarket(null);
+        if (!company) { renderCompanyMarket(null); renderPublicationImpact(null); }
       }
       currentCompany = company;
     },
