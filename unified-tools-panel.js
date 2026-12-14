@@ -1,3 +1,5 @@
+import { priceEuropeanOption } from './option-pricer.mjs';
+
 const $ = id => document.getElementById(id);
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 });
 const days = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -339,8 +341,10 @@ async function options(data, status, result) {
   const params = Object.fromEntries(data);
   params.rate = Number(params.rate) / 100;
   params.volatility = Number(params.volatility) / 100;
-  const response = await tool('options', params);
-  const values = await response.json();
+  for (const key of ['spot', 'strike', 'days']) params[key] = Number(params[key]);
+  let values;
+  try { values = priceEuropeanOption(params); }
+  catch { throw new ToolError('Paramètres refusés. Vérifie les valeurs saisies.'); }
   const labels = [['price', 'Prix théorique'], ['delta', 'Delta'], ['gamma', 'Gamma'], ['vega', 'Vega'], ['theta', 'Thêta'], ['rho', 'Rhô']];
   result.replaceChildren(statistics(labels.map(([name, label]) => [label, number(values[name])])));
   status.textContent = 'Valorisation terminée · ' + (params.kind === 'put' ? 'Option de vente' : 'Option d’achat');
