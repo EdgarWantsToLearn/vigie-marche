@@ -78,6 +78,7 @@ function panel(parent, title, copy, controls, submit) {
     try {
       await submit(new FormData(form), status, result, event.submitter?.value);
     } catch (error) {
+      console.error('Erreur de calcul de l’outil', error);
       status.textContent = (error instanceof ToolError ? error.message : 'Le service de données est indisponible.') +
         (result.childElementCount ? ' Le résultat précédemment affiché est conservé.' : '');
     } finally {
@@ -337,7 +338,7 @@ async function backtest(data, status, result) {
   status.textContent = 'Simulation terminée · ' + payload.symbol + ' · Dernière séance ' + date(payload.as_of);
 }
 
-async function options(data, status, result) {
+export async function options(data, status, result) {
   const params = Object.fromEntries(data);
   params.rate = Number(params.rate) / 100;
   params.volatility = Number(params.volatility) / 100;
