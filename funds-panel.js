@@ -1,4 +1,5 @@
 import { referenceFunds } from './funds.mjs';
+import { fundImpactDetails } from './fund-impact-panel.js';
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
 const quantity = new Intl.NumberFormat('fr-FR');
@@ -77,6 +78,8 @@ function managerCard(manager) {
   } else {
     article.append(make('p', 'Aucun titre dans le périmètre affiché pour ce dépôt.', 'view-note'));
   }
+  const impact = fundImpactDetails(manager);
+  if (impact) article.append(impact);
   if (!manager.previous) {
     article.append(make('p', 'Le dépôt du trimestre précédent est indisponible pour la comparaison.', 'view-note'));
     return article;
