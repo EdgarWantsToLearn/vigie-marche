@@ -6,7 +6,7 @@ import { validIsin } from './isin.mjs';
 import { createEmailSettings } from './email-settings.js';
 import { recordBetaEvent } from './beta-client.js';
 import { declarationPath, declaredPlans } from './declaration.mjs';
-import { companyDisclosureIsin, companyInstrument, resolveInstrument } from './instrument-identity.mjs';
+import { catalogCompanyInstrument, companyDisclosureIsin, companyInstrument, resolveInstrument } from './instrument-identity.mjs';
 import { renderCompanyMarket } from './company-market-panel.js';
 import { renderPublicationImpact } from './event-impact-panel.js';
 import { filterCompanyRows, matchesCompanySearch } from './company-filter.mjs';
@@ -22,11 +22,11 @@ export const companyPath = (market, issuer, isin, section) => '#societe/' + mark
   (section === 'cotation' ? '/cotation' : '');
 
 export function companyFromHash(hash) {
-  const found = hash.match(/^#societe\/(FR|US)\/([^/]{1,600})(?:\/([A-Z]{2}[A-Z0-9]{9}\d))?(?:\/(cotation))?$/);
+  const found = hash.match(/^#societe\/(FR|US)\/([^/]{1,600})(?:\/([A-Z]{2}[A-Z0-9]{9}\d)|\/ticker\/([A-Z0-9.-]{1,20}))?(?:\/(cotation))?$/);
   if (!found) return null;
-  const [, market, issuer, isin, section] = found;
-  if (isin && (market !== 'FR' || !validIsin(isin))) return null;
-  try { return { market, issuer: decodeURIComponent(issuer), ...(isin && { isin }), ...(section && { section }) }; }
+  const [, market, issuer, isin, ticker, section] = found;
+  if ((isin && (market !== 'FR' || !validIsin(isin))) || (ticker && market !== 'US')) return null;
+  try { return { market, issuer: decodeURIComponent(issuer), ...(isin && { isin }), ...(ticker && { ticker }), ...(section && { section }) }; }
   catch { return null; }
 }
 
@@ -109,13 +109,13 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     const days = Number($('company-days').value);
     const marketRows = getRows(market);
     const filings = companyTrades(marketRows, market, issuer);
-    const identity = companyInstrument(marketRows, company);
+    const identity = companyInstrument(marketRows, company) ?? catalogCompanyInstrument(company);
     const scoped = isin ? filings.filter(row => row.isin === isin)
       : identity?.issuerCik ? filings.filter(row => resolveInstrument(row).instrument?.ticker === identity.ticker)
         : filings;
     const rows = publishedWithin(scoped, days);
     const filtered = filterCompanyRows(rows, $('company-kind').value);
-    const disclosedIsin = companyDisclosureIsin(filings, isin);
+    const disclosedIsin = companyDisclosureIsin(filings, isin) ?? identity?.isin ?? null;
     $('company-pea').hidden = market !== 'FR' && !disclosedIsin;
     $('company-pea-isin').textContent = disclosedIsin ?? 'Non identifié dans les dépôts disponibles';
     renderCompanyMarket(identity, disclosedIsin);

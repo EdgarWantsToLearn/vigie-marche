@@ -103,6 +103,16 @@ export function instrumentCatalog() {
   return [...euronext, ...nasdaq].map(({ shareClass, ...item }) => ({ ...item, verifiedOn }));
 }
 
+export function catalogCompanyInstrument(company) {
+  if (!company || !['FR', 'US'].includes(company.market) || typeof company.issuer !== 'string') return null;
+  const instrument = company.market === 'FR'
+    ? euronext.find(item => item.isin === company.isin)
+    : nasdaq.find(item => item.ticker === company.ticker);
+  if (!instrument || normalize(instrument.name) !== normalize(company.issuer)) return null;
+  const { shareClass, ...identity } = instrument;
+  return { ...identity, verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' };
+}
+
 export function listedNasdaqShare(issuerCik, ticker) {
   if (!/^\d{1,10}$/.test(issuerCik ?? '') || !/^[A-Z]{1,6}$/.test(ticker ?? '')) return null;
   return nasdaq.find(item => item.issuerCik === issuerCik.padStart(10, '0') && item.ticker === ticker) ?? null;

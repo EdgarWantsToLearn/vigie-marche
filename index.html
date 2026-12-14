@@ -36,6 +36,12 @@
 <main class="wrap" id="haut" tabindex="-1">
   <section id="accueil" class="home" aria-labelledby="home-title">
     <div class="view-heading"><h1 id="home-title" tabindex="-1">Déclarations à découvrir</h1><button class="button" type="button" id="home-refresh"><span aria-hidden="true">⟳</span> Actualiser</button></div>
+    <div class="home-search board">
+      <label for="home-search-input">Rechercher un titre vérifié</label>
+      <input id="home-search-input" type="search" autocomplete="off" placeholder="Nom, symbole ou ISIN" aria-controls="home-search-results">
+      <p class="view-note">France et principales actions américaines du référentiel vérifié.</p>
+      <ul id="home-search-results" aria-live="polite"></ul>
+    </div>
     <p class="view-note">Achats récents de dirigeants sur des actions dont l’éligibilité au PEA a été confirmée.</p>
     <p class="view-note" id="home-status" role="status">Récupération des déclarations AMF…</p>
     <div id="home-results" class="home-grid" aria-label="Déclarations à découvrir"></div>

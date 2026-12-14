@@ -550,7 +550,7 @@ function showView(focusHeading = false) {
 async function updateHome(force = false) {
   try {
     const { renderHome } = await import('./home-panel.js');
-    if (!$('accueil').hidden) await renderHome(getHistoryRows('FR'), historyStatus.FR, force === true);
+    if (!$('accueil').hidden) await renderHome(getHistoryRows('FR'), historyStatus.FR, force === true, getHistoryRows);
   } catch {
     updateText('home-status', 'Les signaux du jour sont temporairement indisponibles.');
   }

@@ -2,8 +2,9 @@ import { declarationPath } from './declaration.mjs';
 import { checkEligibility } from './ideas-panel.js';
 import { findEligibleCandidates } from './ideas.mjs';
 import { homeCandidates, moveSincePublication } from './home-signals.mjs';
-import { resolveInstrument } from './instrument-identity.mjs';
+import { instrumentCatalog, resolveInstrument } from './instrument-identity.mjs';
 import { companyPath } from './panels.js';
+import { catalogCompanyPath, hasRecentFiling, searchVerifiedInstruments } from './company-search.mjs';
 
 const $ = id => document.getElementById(id);
 const make = (tag, value, className = '') => Object.assign(document.createElement(tag), { textContent: value, className });
@@ -14,6 +15,32 @@ const maximum = 6;
 let current;
 let visibleLimit = initialLimit;
 let displayedMatches = [];
+let searchRows = () => [];
+const verifiedCatalog = instrumentCatalog();
+
+function renderHomeSearch() {
+  const results = $('home-search-results');
+  const query = $('home-search-input').value.trim();
+  results.replaceChildren();
+  if (!query) return;
+  const matches = searchVerifiedInstruments(query, verifiedCatalog);
+  if (!matches.length) {
+    results.append(make('li', 'Aucun titre vérifié correspondant. Essayez un nom, un symbole ou un ISIN.', 'view-note'));
+    return;
+  }
+  for (const item of matches) {
+    const row = make('li', '', 'home-search-result');
+    const label = item.name + ' · ' + item.ticker + (item.isin ? ' · ' + item.isin : '');
+    const linkToCompany = link(label, catalogCompanyPath(item), 'issuer-link');
+    const market = item.isin ? 'FR' : 'US';
+    const status = hasRecentFiling(item, searchRows(market))
+      ? 'Déclaration récente dans les données chargées' : 'Titre connu · aucune déclaration récente dans les données chargées';
+    row.append(linkToCompany, make('small', status));
+    results.append(row);
+  }
+}
+
+$('home-search-input').addEventListener('input', renderHomeSearch);
 
 function link(label, href, className, external = false) {
   return Object.assign(make('a', label, className), { href, ...(external && { target: '_blank', rel: 'noopener noreferrer' }) });
@@ -86,7 +113,9 @@ $('home-more').addEventListener('click', () => {
   $('home-more').hidden = true;
 });
 
-export function renderHome(rows, historyStatus, force = false) {
+export function renderHome(rows, historyStatus, force = false, getRows = () => []) {
+  searchRows = getRows;
+  renderHomeSearch();
   const status = $('home-status');
   const results = $('home-results');
   const candidates = homeCandidates(rows);
