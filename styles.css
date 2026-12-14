@@ -441,6 +441,9 @@ main.wrap, main > section, #transactions, #sources {
   }
 }
 
+.impact-line { display: block; white-space: nowrap; }
+.impact-line + .impact-line { color: var(--muted); font-size: .9em; }
+
 .declaration-card {
   max-width: 720px;
   padding: var(--card-space);

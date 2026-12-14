@@ -19,9 +19,10 @@ export function publicationImpact(filings, stockBars, benchmarkBars, market) {
       const event = events.get(row.accession);
       event.operations += 1;
       if (event.side !== row.code) event.side = 'mixed';
+      if (row.owner && !event.owners.includes(row.owner)) event.owners.push(row.owner);
       continue;
     }
-    events.set(row.accession, { accession: row.accession, published: day, executed: row.date || null, side: row.code, operations: 1 });
+    events.set(row.accession, { accession: row.accession, published: day, executed: row.date || null, side: row.code, operations: 1, owners: row.owner ? [row.owner] : [] });
   }
   return [...events.values()].sort((a, b) => b.published.localeCompare(a.published)).map(event => {
     const baselineIndex = stock.findIndex(([day]) => day > event.published && benchmark.has(day));

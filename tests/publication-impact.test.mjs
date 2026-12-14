@@ -20,10 +20,11 @@ test('marks a missing benchmark session as missing data, not a future horizon', 
 });
 
 test('counts one event per filing and ignores non-buy/sell operations', () => {
-  const rows = [{accession:'a', published:'2026-01-02', code:'P'}, {accession:'a', published:'2026-01-02', code:'S'}, {accession:'b', published:'2026-01-02', code:'M'}];
+  const rows = [{accession:'a', published:'2026-01-02', code:'P', owner:'Alice'}, {accession:'a', published:'2026-01-02', code:'S', owner:'Bob'}, {accession:'b', published:'2026-01-02', code:'M'}];
   assert.equal(publicationImpact(rows, [], [], 'FR').length, 1);
   assert.equal(publicationImpact(rows, [], [], 'FR')[0].side, 'mixed');
   assert.equal(publicationImpact(rows, [], [], 'FR')[0].operations, 2);
+  assert.deepEqual(publicationImpact(rows, [], [], 'FR')[0].owners, ['Alice', 'Bob']);
 });
 
 test('uses the stated filing day for date-only 13F publications', () => {

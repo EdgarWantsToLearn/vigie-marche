@@ -5,6 +5,7 @@ import { declarationFromHash, declarationFromSharePath, declarationPath, declara
 import { loadPeaEvidence, renderPeaEvidence } from './company-market-panel.js';
 import { validIsin } from './isin.mjs';
 import { companyFromHash, companyPath, createPanels } from './panels.js';
+import { impactReturnTarget } from './impact-navigation.mjs';
 
 const shared = declarationFromSharePath(location.pathname);
 if (shared) history.replaceState(history.state, '', '/' + declarationPath(shared.market, shared.id));
@@ -48,6 +49,7 @@ let kind = 'all';
 let pending = false;
 let followupTimer;
 let lastPrimaryView = 'transactions';
+let impactReturn = null;
 let ideasModule;
 let fundsModule;
 let declarationPeaController;
@@ -472,6 +474,11 @@ function showView(focusHeading = false) {
   const advanced = location.hash === '#outils';
   const watch = location.hash === '#suivi';
   const company = companyFromHash(location.hash);
+  const restoreImpact = company && impactReturn?.companyHash === location.hash ? impactReturn : null;
+  if (restoreImpact) {
+    $('company-days').value = restoreImpact.days;
+    $('company-kind').value = restoreImpact.kind;
+  }
   const declaration = location.hash === '#declaration' || location.hash.startsWith('#declaration/');
   const sources = location.hash === '#sources';
   const transactions = location.hash === '#transactions' || sources;
@@ -505,14 +512,13 @@ function showView(focusHeading = false) {
     const saved = history.state?.declarationReturn;
     const viaAlert = declarationFromHash(location.hash)?.origin;
     const previous = ['accueil', 'suivi'].includes(lastPrimaryView) ? lastPrimaryView : 'transactions';
-    const returnView = viaAlert ? 'suivi' : saved?.hash === location.hash ? saved.view : previous;
+    const savedView = viaAlert ? 'suivi' : saved?.hash === location.hash ? saved.view : previous;
+    const target = impactReturnTarget(impactReturn, location.hash, savedView, previous);
     if (saved?.hash !== location.hash) {
-      history.replaceState({ ...history.state, declarationReturn: { hash: location.hash, view: returnView } }, '');
+      history.replaceState({ ...history.state, declarationReturn: { hash: location.hash, view: savedView } }, '');
     }
-    $('declaration-back').href = '#' + returnView;
-    updateText('declaration-back', {
-      accueil: 'Retour à l’accueil', suivi: 'Retour à mon suivi', transactions: 'Retour aux déclarations',
-    }[returnView]);
+    $('declaration-back').href = target.href;
+    updateText('declaration-back', target.label);
     showDeclaration();
   }
   if (home || analysis || ideas || watch || company || panels.hasWatches()) refreshHistory();
@@ -529,7 +535,11 @@ function showView(focusHeading = false) {
   if (watch) import('./integrated-portfolio.js').then(module => {
     if (!$('suivi').hidden) return module.renderIntegratedPortfolio();
   }).catch(() => updateText('integrated-portfolio', 'Portefeuille temporairement indisponible.'));
-  if (focusHeading) {
+  if (restoreImpact) {
+    requestAnimationFrame(() => window.scrollTo(0, restoreImpact.scrollY));
+    impactReturn = null;
+  }
+  if (focusHeading && !restoreImpact) {
     if (home) focusContent($('home-title'), $('accueil'));
     else if (analysis) focusContent($('analysis-title'), $('analyse'));
     else if (ideas) focusContent($('ideas-title'), $('idees'));
@@ -714,6 +724,17 @@ $('ideas-days').addEventListener('change', updateIdeas);
 $('ideas-refresh').addEventListener('click', () => update(true));
 $('funds-refresh').addEventListener('click', updateFunds);
 window.addEventListener('hashchange', () => showView(true));
+document.getElementById('company-impact-rows').addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#declaration/"]');
+  if (!link) return;
+  impactReturn = {
+    companyHash: location.hash,
+    declarationHash: link.hash,
+    scrollY: window.scrollY,
+    days: $('company-days').value,
+    kind: $('company-kind').value,
+  };
+});
 $('skip-link').addEventListener('click', event => {
   event.preventDefault();
   focusContent($('haut'));
