@@ -5,7 +5,7 @@ const chosen = {
   '0001350694': { cusip: '67066G104', symbol: 'NVDA', issuer: 'NVIDIA CORPORATION' },
   '0002026053': { cusip: '90353T100', symbol: 'UBER', issuer: 'UBER TECHNOLOGIES INC' },
 };
-const make = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text });
+const make = (tag, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
 const pct = value => (value >= 0 ? '+' : '') + value.toFixed(2) + ' %';
 
 export function fundImpactDetails(manager) {
