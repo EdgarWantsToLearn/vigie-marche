@@ -38,12 +38,15 @@ export async function renderPublicationImpact(identity, filings, market) {
       const filing = document.createElement('td');
       const link = Object.assign(document.createElement('a'), { href: declarationPath(market, filings.find(item => item.accession === event.accession).id), textContent: event.published });
       filing.append(link);
-      const operation = event.side === 'P' ? 'Achat' : 'Vente';
+      const operation = (event.side === 'P' ? 'Achat' : event.side === 'S' ? 'Vente' : 'Achats et ventes') +
+        (event.operations > 1 ? ' · ' + event.operations + ' opérations' : '');
       row.append(filing, cell(event.executed || '—'), cell(operation), cell(event.baseline || '—'));
       for (const n of [1, 5, 20]) {
         const value = event.horizons[n];
         const td = cell(value ? fmt(value.stock) + ' / ' + fmt(value.excess) : '—');
-        td.title = value ? 'Titre / écart au ' + benchmarkName + ' · séance du ' + value.day : 'Horizon non disponible';
+        td.title = value ? 'Titre / écart au ' + benchmarkName + ' · séance du ' + value.day
+          : event.horizonStatus[n] === 'pending' ? 'Horizon en attente de nouvelles séances de cotation'
+            : 'Données historiques du titre ou de l’indice manquantes';
         row.append(td);
       }
       body.append(row);

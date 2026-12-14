@@ -14,22 +14,32 @@ export function publicationImpact(filings, stockBars, benchmarkBars, market) {
   for (const row of filings ?? []) {
     if (!['P', 'S'].includes(row.code) || !row.accession || !row.published) continue;
     const day = row.approximateTime ? row.published.slice(0, 10) : dayInZone(row.published, zone);
-    if (!day || events.has(row.accession)) continue;
-    events.set(row.accession, { accession: row.accession, published: day, executed: row.date || null, side: row.code });
+    if (!day) continue;
+    if (events.has(row.accession)) {
+      const event = events.get(row.accession);
+      event.operations += 1;
+      if (event.side !== row.code) event.side = 'mixed';
+      continue;
+    }
+    events.set(row.accession, { accession: row.accession, published: day, executed: row.date || null, side: row.code, operations: 1 });
   }
   return [...events.values()].sort((a, b) => b.published.localeCompare(a.published)).map(event => {
     const baselineIndex = stock.findIndex(([day]) => day > event.published && benchmark.has(day));
     const baseline = baselineIndex >= 0 ? stock[baselineIndex] : null;
     const horizons = {};
+    const horizonStatus = {};
     for (const n of [1, 5, 20]) {
-      const target = stock[baselineIndex + n];
+      const target = baseline ? stock[baselineIndex + n] : null;
       const reference = baseline && benchmark.get(baseline[0]);
       const targetReference = target && benchmark.get(target[0]);
       horizons[n] = baseline && target && reference && targetReference ? {
         day: target[0], stock: percent(baseline[1], target[1]), benchmark: percent(reference, targetReference),
         excess: percent(baseline[1], target[1]) - percent(reference, targetReference),
       } : null;
+      horizonStatus[n] = horizons[n] ? 'available'
+        : !baseline && stock.at(-1)?.[0] <= event.published ? 'pending'
+          : baseline && !target ? 'pending' : 'missing';
     }
-    return { ...event, baseline: baseline?.[0] ?? null, horizons };
+    return { ...event, baseline: baseline?.[0] ?? null, horizons, horizonStatus };
   });
 }

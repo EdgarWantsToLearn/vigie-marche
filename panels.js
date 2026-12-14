@@ -9,6 +9,7 @@ import { declarationPath, declaredPlans } from './declaration.mjs';
 import { companyDisclosureIsin, companyInstrument, resolveInstrument } from './instrument-identity.mjs';
 import { renderCompanyMarket } from './company-market-panel.js';
 import { renderPublicationImpact } from './event-impact-panel.js';
+import { filterCompanyRows, matchesCompanySearch } from './company-filter.mjs';
 
 const $ = id => document.getElementById(id);
 const make = (name, value, className) => Object.assign(document.createElement(name), { textContent: value, className: className ?? '' });
@@ -111,11 +112,12 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       : identity?.issuerCik ? filings.filter(row => resolveInstrument(row).instrument?.ticker === identity.ticker)
         : filings;
     const rows = publishedWithin(scoped, days);
+    const filtered = filterCompanyRows(rows, $('company-kind').value);
     const disclosedIsin = companyDisclosureIsin(filings, isin);
     $('company-pea').hidden = market !== 'FR' && !disclosedIsin;
     $('company-pea-isin').textContent = disclosedIsin ?? 'Non identifié dans les dépôts disponibles';
     renderCompanyMarket(identity, disclosedIsin);
-    renderPublicationImpact(identity, rows, market);
+    renderPublicationImpact(identity, filtered, market);
     const leadership = rows.filter(isLeadershipTrade);
     const buyers = clusteredPurchases(leadership);
     const planned = rows.filter(row => declaredPlans(row).length).length;
@@ -132,9 +134,6 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       ? buyers + ' déclarants différents ont signalé un achat dans un même intervalle de 7 jours, selon les dates d’exécution.'
       : 'Les achats et ventes des dirigeants sont comptés ci-dessus. Les autres opérations restent visibles dans le tableau.';
     const body = $('company-rows');
-    const kind = $('company-kind').value;
-    const filtered = kind === 'all' ? rows : rows.filter(row =>
-      kind === 'trades' ? row.code === 'P' || row.code === 'S' : row.code === kind);
     const visible = filtered.slice(0, companyLimit);
     $('company-count').textContent = visible.length + ' / ' + filtered.length + ' opérations';
     $('company-more').hidden = visible.length === filtered.length;
@@ -156,7 +155,7 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
     const catalog = new Map();
     for (const market of Object.keys(labels)) {
       for (const row of getRows(market)) {
-        if (!row.issuer || !normalize(row.issuer + ' ' + (row.ticker ?? '')).includes(query)) continue;
+        if (!row.issuer || !matchesCompanySearch(row, query)) continue;
         const key = companyKey(market, row.issuer);
         if (!catalog.has(key)) catalog.set(key, { market, issuer: row.issuer });
       }
