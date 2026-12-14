@@ -24,7 +24,7 @@ export async function renderPublicationImpact(identity, filings, market) {
     : new URLSearchParams({ cik: identity.issuerCik, ticker: identity.ticker });
   try {
     const urls = ['/api/company-market?' + query, '/api/tools/history?' + new URLSearchParams({symbol: benchmarkSymbol, period: '6mo', interval: '1d'})];
-    const responses = await Promise.all(urls.map(url => fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(14_000)]) })));
+    const responses = await Promise.all(urls.map(url => fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(58_000)]) })));
     if (responses.some(response => !response.ok)) throw new Error('Données de cours indisponibles');
     const [stock, benchmark] = await Promise.all(responses.map(response => response.json()));
     if (stock.symbol !== identity.yahooSymbol || stock.source !== 'yahoo_finance' ||

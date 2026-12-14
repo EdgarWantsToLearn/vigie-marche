@@ -143,7 +143,7 @@ async function getJson(path, signal, timeout) {
 }
 
 function refreshMarket(state, query) {
-  return getJson('/api/company-market?' + query, state.controller.signal, 13_000).then(result => {
+  return getJson('/api/company-market?' + query, state.controller.signal, 58_000).then(result => {
     if (current !== state) return;
     if (showMarket(state.identity, result)) state.hasMarket = true;
     else {
@@ -191,6 +191,7 @@ export async function renderCompanyMarket(identity, peaIsin = identity?.isin) {
     current?.controller.abort();
     current = { key, identity, peaIsin, controller: new AbortController(), marketUntil: 0, peaUntil: 0 };
     $('company-market-content').replaceChildren();
+    $('company-market-content').setAttribute('data-quote-supported', String(supported));
     $('company-market-status').textContent = supported
       ? 'Chargement de la cotation…' : 'Aucune cotation vérifiée pour cet instrument.';
     $('company-pea-status').textContent = eligibleForCheck

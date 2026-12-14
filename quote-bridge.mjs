@@ -4,7 +4,7 @@ import { listedNasdaqShare, resolveInstrument } from './instrument-identity.mjs'
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const error = (status, code) => Response.json({ error: { code } }, { status, headers });
 
-export async function companyMarketResponse(request, port, fetcher = fetch) {
+export async function companyMarketResponse(request, endpoint, fetcher = fetch, token) {
   if (request.method !== 'GET') return error(405, 'method_not_allowed');
   const query = new URL(request.url).searchParams;
   const isin = query.get('isin');
@@ -15,11 +15,17 @@ export async function companyMarketResponse(request, port, fetcher = fetch) {
   else if (query.size === 2 && cik && ticker) instrument = listedNasdaqShare(cik, ticker);
   else return error(400, 'invalid_identifier');
   if (!instrument) return error(404, 'unknown_instrument');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return error(503, 'market_api_unavailable');
-  const url = new URL('http://127.0.0.1:' + port + '/v1/history');
+  if (typeof endpoint === 'number' && (!Number.isInteger(endpoint) || endpoint < 1 || endpoint > 65535)) return error(503, 'market_api_unavailable');
+  if (typeof endpoint !== 'number' && (typeof endpoint !== 'string' || !token)) return error(503, 'market_api_unavailable');
+  let url;
+  try { url = new URL('/v1/history', typeof endpoint === 'number' ? 'http://127.0.0.1:' + endpoint : endpoint); }
+  catch { return error(503, 'market_api_unavailable'); }
+  if (typeof endpoint === 'string' && url.protocol !== 'https:') return error(503, 'market_api_unavailable');
   url.search = new URLSearchParams({ symbol: instrument.yahooSymbol, period: '6mo', interval: '1d' });
   try {
-    const response = await fetcher(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' });
+    const response = await fetcher(url, { signal: AbortSignal.timeout(typeof endpoint === 'number' ? 12_000 : 55_000),
+      redirect: 'manual', ...(token && { headers: { Authorization: 'Bearer ' + token } }) });
+    if (response.status >= 300 && response.status < 400) return error(502, 'market_source_redirect');
     if (response.status === 404) return error(404, 'no_market_data');
     if (!response.ok) return error(502, 'market_source_unavailable');
     const { bars, symbol, currency, as_of, fetched_at, source, price_basis } = await response.json();

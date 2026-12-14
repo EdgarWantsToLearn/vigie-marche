@@ -165,6 +165,10 @@
   <section id="societe" aria-labelledby="company-title" hidden>
     <a class="view-back" id="company-back" href="#transactions">Retour aux transactions</a>
     <div class="view-heading"><h1 id="company-title" tabindex="-1"></h1><button class="button primary-button" id="company-follow" type="button"></button></div>
+    <nav class="company-jumps" aria-label="Rubriques de la société">
+      <button class="button" type="button" data-company-jump="company-market-title">Voir le cours</button>
+      <button class="button" type="button" data-company-jump="company-impact-title">Après la publication</button>
+    </nav>
     <section class="company-pea board" id="company-pea" aria-labelledby="company-pea-title" hidden>
       <h2 id="company-pea-title">Éligibilité au PEA</h2>
       <p class="view-note">ISIN <strong id="company-pea-isin"></strong></p>
@@ -182,12 +186,12 @@
       <table><thead><tr><th scope="col">Publication</th><th scope="col">Émetteur</th><th scope="col">Déclarant</th><th scope="col">Opération</th><th scope="col" class="number">Quantité</th><th scope="col" class="number">Montant estimé</th><th scope="col">Date d’exécution</th><th scope="col">Source</th></tr></thead><tbody id="company-rows"></tbody></table>
     </div><div class="foot"><span id="company-count" role="status"></span><button class="button load-more" id="company-more" type="button" hidden>Afficher plus</button></div></div>
     <section class="company-market board" aria-labelledby="company-market-title">
-      <h2 id="company-market-title">Cotation</h2>
+      <h2 id="company-market-title" tabindex="-1">Cotation</h2>
       <p class="view-note" id="company-market-status" role="status">Aucune cotation vérifiée pour cet instrument.</p>
       <div id="company-market-content"></div>
     </section>
     <section class="board" aria-labelledby="company-impact-title">
-      <h2 id="company-impact-title">Après la publication</h2>
+      <h2 id="company-impact-title" tabindex="-1">Après la publication</h2>
       <p class="view-note" id="company-impact-status" role="status">Choisissez une société pour mesurer les rendements.</p>
       <div class="table-wrap"><table><thead><tr><th>Publication</th><th>Exécution</th><th>Opération</th><th>Clôture de départ</th><th>+1 séance</th><th>+5 séances</th><th>+20 séances</th></tr></thead><tbody id="company-impact-rows"></tbody></table></div>
       <p class="view-note">Chaque case indique le rendement du titre, puis son écart à l’indice. Une case vide signifie que l’horizon n’est pas encore observable ou que les données manquent. Il s’agit d’une comparaison historique, pas d’une preuve d’effet causal.</p>

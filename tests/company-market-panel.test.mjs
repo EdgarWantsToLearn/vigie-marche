@@ -42,6 +42,7 @@ test('company market keeps PEA independent, ignores obsolete responses and dedup
     ],
   });
   const firstLoad = renderCompanyMarket(first);
+  assert.equal(content.attributes['data-quote-supported'], 'true');
   const duplicate = renderCompanyMarket({ ...first });
   assert.equal(requests.length, 2);
   assert.equal(requests[0].path, '/api/company-market?isin=' + first.isin);
@@ -60,6 +61,7 @@ test('company market keeps PEA independent, ignores obsolete responses and dedup
   assert.match(content.textContent, /RMS\.PA/);
 
   await renderCompanyMarket(null);
+  assert.equal(content.attributes['data-quote-supported'], 'false');
   assert.equal(content.textContent, '');
   const thirdLoad = renderCompanyMarket(first);
   requests[4].resolve(new Response(null, { status: 404 }));

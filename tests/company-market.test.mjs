@@ -13,6 +13,9 @@ test('links the idea to its exact declared title and preserves old deep links', 
   assert.equal(companyInstrument([row], parsed).yahooSymbol, 'GLE.PA');
   assert.equal(companyInstrument([row], { ...parsed, isin: 'FR0014003TT8' }), null);
   assert.equal(companyInstrument([row, { ...row, isin: 'FR0014003TT8' }], { market: 'FR', issuer: row.issuer }), null);
+  assert.deepEqual(companyFromHash(companyPath(row.market, row.issuer, row.isin, 'cotation')),
+    { ...row, section: 'cotation' });
+  assert.equal(companyFromHash(companyPath(row.market, row.issuer, row.isin) + '/unknown'), null);
 });
 
 const end = '2026-12-04T00:00:00+01:00';
@@ -30,6 +33,20 @@ test('the bridge asks the loopback API for the verified symbol and checks quote 
   const wrong = await companyMarketResponse(request('isin=FR0000130809'), 8765,
     async () => Response.json({ ...valid, symbol: 'DSY.PA' }));
   assert.equal(wrong.status, 502);
+});
+
+test('hosted quote bridge forwards only a verified symbol with private authorization', async () => {
+  const result = await companyMarketResponse(request('isin=FR0000130809'), 'https://market.example', async (url, options) => {
+    assert.equal(url.href, 'https://market.example/v1/history?symbol=GLE.PA&period=6mo&interval=1d');
+    assert.equal(options.headers.Authorization, 'Bearer secret');
+    assert.equal(options.redirect, 'manual');
+    return Response.json(valid);
+  }, 'secret');
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).symbol, 'GLE.PA');
+  const absent = await companyMarketResponse(request('isin=FR0000130809'), 'https://market.example',
+    () => assert.fail('must not fetch without token'));
+  assert.equal(absent.status, 503);
 });
 
 test('unknown instruments do not query the market provider', async () => {

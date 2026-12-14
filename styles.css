@@ -16,6 +16,7 @@
 @media(max-width:520px){.analysis-card{padding:16px}}
 .analysis-controls{justify-content:flex-start;padding:12px 0}
 .view-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 12px}.view-heading h1{margin:0;font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:-.04em}.issuer-link{color:inherit;text-decoration:none}.issuer-link:hover{text-decoration:underline;color:var(--green)}.view-note{color:var(--muted);max-width:780px;font-size:14px;line-height:1.55}.view-note strong{color:var(--ink)}.active-button{border-color:#ae9b84;background:#efe7db;color:#4f3c2a}.company-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0}.company-cards .stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:13px 15px}.company-cards .stat strong{font-size:20px}.watch-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.watch-box{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--card-radius);padding:var(--card-space)}.watch-box h2{margin:0 0 13px;font-size:19px}.watch-list{list-style:none;padding:0;margin:0}.watch-list li{padding:10px 0;border-bottom:1px solid var(--line)}.watch-list li:last-child{border-bottom:0}.watch-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}.watch-line>div{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}.watch-line small{display:block;color:var(--muted);font-size:13px;margin-top:3px}.watch-config{font-size:14px;color:var(--muted);margin:7px 0 0}.watch-config summary{cursor:pointer}.watch-config .tools{padding:8px 0 0;border-bottom:0}.watch-config input{width:7.5rem}.watch-search{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);padding:10px}.watch-alerts-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.watch-alerts-title h2{margin:0}.badge-count{background:var(--green);color:#ffffff;border-radius:20px;padding:2px 6px;margin-left:4px;font:700 12px var(--mono)}.watch-empty{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0}.alert-new{color:var(--green);font-size:13px}.company-context{margin-bottom:15px}
+.company-jumps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #watch-search-hint{margin-bottom:10px}
 .watch-export{margin-top:12px}
 .feed-tools{display:grid;grid-template-columns:1fr auto;gap:10px}.feed-tools .search{grid-column:1;grid-row:1}.feed-tools .search input{width:min(390px,100%)}.feed-tools .primary-filters{grid-column:2;grid-row:1}.extra-filters{grid-column:1/-1;color:var(--muted);font-size:14px}.extra-filters summary{cursor:pointer;width:max-content;color:var(--ink);padding:4px 0}.extra-filters .filters{padding-top:8px}.feed-explainer{margin:12px 0}.feed-explainer summary{cursor:pointer;width:max-content}.feed-explainer p{max-width:760px;margin:6px 0 0}.view-back{display:inline-block;margin-bottom:8px;color:var(--muted);font-size:14px}.load-more{white-space:nowrap;cursor:pointer}
@@ -122,13 +123,14 @@ button[aria-disabled="true"]{opacity:.6;cursor:wait}
 .company-market #company-market-status:empty{display:none}
 .company-market-price{margin:10px 0 4px;font-size:clamp(1.3rem,3vw,1.9rem);font-variant-numeric:tabular-nums}
 .company-market figure{margin:12px 0}
-
-
-.market-chart-prices,
-
-
-
-
+.company-market #company-market-content[data-quote-supported="true"]{min-height:320px}
+.market-chart{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:4px 10px;align-items:stretch}
+.market-chart-prices{grid-column:1;grid-row:1;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.market-chart svg{grid-column:2;grid-row:1;width:100%;height:220px;overflow:visible}
+.market-chart-dates{grid-column:2;grid-row:2;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.market-chart-grid{stroke:var(--line);stroke-width:1}
+.market-chart-series{fill:none;stroke:var(--green);stroke-width:3;vector-effect:non-scaling-stroke}
+.company-market figure figcaption{margin-top:8px}
 .company-pea {
   margin-bottom: 20px;
   padding: clamp(12px, 2vw, 20px);

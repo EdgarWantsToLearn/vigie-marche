@@ -3,6 +3,7 @@ import { checkEligibility } from './ideas-panel.js';
 import { findEligibleCandidates } from './ideas.mjs';
 import { homeCandidates, moveSincePublication } from './home-signals.mjs';
 import { resolveInstrument } from './instrument-identity.mjs';
+import { companyPath } from './panels.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, value, className = '') => Object.assign(document.createElement(tag), { textContent: value, className });
@@ -63,6 +64,7 @@ function card(item, eligibility) {
   const declaration = link('Voir la déclaration', declarationPath('FR', item.publication.id), 'button primary-button');
   declaration.setAttribute('aria-label', 'Voir la déclaration · ' + item.issuer);
   actions.append(declaration);
+  actions.append(link('Voir le cours', companyPath('FR', item.issuer, item.isin, 'cotation'), 'button'));
   if (item.publication.source) actions.append(link('Dépôt AMF', item.publication.source, 'source', true));
   if (eligibility.source) actions.append(link('Source PEA', eligibility.source, 'source', true));
   article.append(header, make('p', reasons.join(' '), 'idea-buying'),

@@ -10,21 +10,23 @@ import { companyDisclosureIsin, companyInstrument, resolveInstrument } from './i
 import { renderCompanyMarket } from './company-market-panel.js';
 import { renderPublicationImpact } from './event-impact-panel.js';
 import { filterCompanyRows, matchesCompanySearch } from './company-filter.mjs';
+import { jumpToCompanySection } from './company-navigation.mjs';
 
 const $ = id => document.getElementById(id);
 const make = (name, value, className) => Object.assign(document.createElement(name), { textContent: value, className: className ?? '' });
 const labels = { FR: 'France · AMF', US: 'États-Unis · SEC' };
 const displayDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
-export const companyPath = (market, issuer, isin) => '#societe/' + market + '/' + encodeURIComponent(issuer) +
-  (market === 'FR' && typeof isin === 'string' && validIsin(isin) ? '/' + isin : '');
+export const companyPath = (market, issuer, isin, section) => '#societe/' + market + '/' + encodeURIComponent(issuer) +
+  (market === 'FR' && typeof isin === 'string' && validIsin(isin) ? '/' + isin : '') +
+  (section === 'cotation' ? '/cotation' : '');
 
 export function companyFromHash(hash) {
-  const found = hash.match(/^#societe\/(FR|US)\/([^/]{1,600})(?:\/([A-Z]{2}[A-Z0-9]{9}\d))?$/);
+  const found = hash.match(/^#societe\/(FR|US)\/([^/]{1,600})(?:\/([A-Z]{2}[A-Z0-9]{9}\d))?(?:\/(cotation))?$/);
   if (!found) return null;
-  const [, market, issuer, isin] = found;
+  const [, market, issuer, isin, section] = found;
   if (isin && (market !== 'FR' || !validIsin(isin))) return null;
-  try { return { market, issuer: decodeURIComponent(issuer), ...(isin && { isin }) }; }
+  try { return { market, issuer: decodeURIComponent(issuer), ...(isin && { isin }), ...(section && { section }) }; }
   catch { return null; }
 }
 
@@ -282,6 +284,9 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
   $('company-follow').addEventListener('click', () => {
     if (currentCompany) toggleWatch(currentCompany.market, currentCompany.issuer);
   });
+  for (const button of document.querySelectorAll('[data-company-jump]')) {
+    button.addEventListener('click', () => jumpToCompanySection(document, button.dataset.companyJump));
+  }
   for (const id of ['company-days', 'company-kind']) {
     $(id).addEventListener('change', () => {
       companyLimit = 20;

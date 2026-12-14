@@ -537,6 +537,7 @@ function showView(focusHeading = false) {
     else if (explorer) focusContent($('explorer-title'), $('explorer'));
     else if (advanced) focusContent($('advanced-title'), $('outils'));
     else if (watch) focusContent($('watch-title'), $('suivi'));
+    else if (company?.section === 'cotation') focusContent($('company-market-title'));
     else if (company) focusContent($('company-title'), $('societe'));
     else if (declaration) focusContent($('declaration-title'), $('declaration'));
     else if (sources) {
