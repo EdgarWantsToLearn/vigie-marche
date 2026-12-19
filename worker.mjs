@@ -50,12 +50,12 @@ export default {
         : searchParams.size === 2 ? listedNasdaqShare(searchParams.get('cik'), searchParams.get('ticker')) : null;
       if (!instrument) return companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN);
       return marketResponseWithCache(env.DB, 'quote:' + instrument.yahooSymbol, instrument.yahooSymbol,
-        () => companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN));
+        () => companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN), Date.now(), ctx);
     }
     if (pathname === '/api/tools/history' && searchParams.size === 3 && searchParams.get('period') === '6mo' &&
         searchParams.get('interval') === '1d' && ['SPY', '^FCHI'].includes(searchParams.get('symbol'))) {
       return marketResponseWithCache(env.DB, 'benchmark:' + searchParams.get('symbol'), searchParams.get('symbol'),
-        () => hostedTools(request, env));
+        () => hostedTools(request, env), Date.now(), ctx);
     }
     const tools = await hostedTools(request, env);
     if (tools) return tools;

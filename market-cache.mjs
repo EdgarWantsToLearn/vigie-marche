@@ -5,7 +5,7 @@ const valid = (data, symbol) => data?.symbol === symbol && data.source === 'yaho
   Array.isArray(data.bars) && data.bars.length > 0 && data.bars.length <= 200 &&
   data.bars.every(bar => Number.isFinite(Date.parse(bar?.timestamp)) && Number.isFinite(bar?.close) && bar.close > 0);
 
-export async function marketResponseWithCache(db, cacheKey, symbol, fetchCurrent, now = Date.now()) {
+export async function marketResponseWithCache(db, cacheKey, symbol, fetchCurrent, now = Date.now(), ctx) {
   if (!db) return fetchCurrent();
   let saved;
   try { saved = await db.prepare('SELECT payload, fetched_at FROM vigie_market_cache WHERE cache_key = ?1').bind(cacheKey).first(); }
@@ -15,6 +15,20 @@ export async function marketResponseWithCache(db, cacheKey, symbol, fetchCurrent
   const age = now - Number(saved?.fetched_at);
   if (valid(cached, symbol) && age >= 0 && age < freshFor) {
     return Response.json({ ...cached, cache_status: 'recent' });
+  }
+  if (valid(cached, symbol) && age >= 0 && age < usableFor && ctx?.waitUntil) {
+    ctx.waitUntil((async () => {
+      try {
+        const response = await fetchCurrent();
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!valid(data, symbol)) return;
+        await db.prepare(`INSERT INTO vigie_market_cache (cache_key, payload, fetched_at) VALUES (?1, ?2, ?3)
+          ON CONFLICT(cache_key) DO UPDATE SET payload = excluded.payload, fetched_at = excluded.fetched_at`)
+          .bind(cacheKey, JSON.stringify(data), Date.now()).run();
+      } catch { /* The saved series remains available. */ }
+    })());
+    return Response.json({ ...cached, cache_status: 'saved' });
   }
   try {
     const response = await fetchCurrent();

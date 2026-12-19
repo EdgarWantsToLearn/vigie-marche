@@ -34,3 +34,18 @@ test('wrong symbol is never served or saved as a verified series', async () => {
   const failed = await marketResponseWithCache(db, 'quote:GLE.PA', 'GLE.PA', () => new Response(null, { status: 503 }), 1001);
   assert.equal(failed.status, 503);
 });
+
+test('a saved series returns immediately while refresh runs in the background', async () => {
+  const db = database();
+  db.entries.set('quote:GLE.PA', { payload: JSON.stringify(series), fetched_at: 1000 });
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  let background;
+  const ctx = { waitUntil(task) { background = task; } };
+  const result = await marketResponseWithCache(db, 'quote:GLE.PA', 'GLE.PA', () => pending, 1000 + 7 * 60 * 60 * 1000, ctx);
+  assert.equal((await result.json()).cache_status, 'saved');
+  assert.ok(background);
+  release(Response.json(series));
+  await background;
+  assert.ok(db.entries.get('quote:GLE.PA').fetched_at > 1000);
+});
