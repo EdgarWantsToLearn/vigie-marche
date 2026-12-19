@@ -54,3 +54,14 @@ test('unknown instruments do not query the market provider', async () => {
   assert.equal((await companyMarketResponse(request('isin=FR0000035305'), 8765, noFetch)).status, 404);
   assert.equal((await companyMarketResponse(request('isin=FR0000130809&symbol=DSY.PA'), 8765, noFetch)).status, 400);
 });
+
+test('hosted quote uses the public series when private market configuration is absent', async () => {
+  const result = await companyMarketResponse(request('isin=FR0000130809'), undefined, async url => {
+    assert.equal(url.hostname, 'query1.finance.yahoo.com');
+    assert.equal(url.pathname, '/v8/finance/chart/GLE.PA');
+    return Response.json({ chart: { result: [{ meta: { symbol: 'GLE.PA', currency: 'EUR' },
+      timestamp: [1796342400], indicators: { quote: [{ close: [67] }], adjclose: [{ adjclose: [66.5] }] } }] } });
+  });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).bars[0].close, 66.5);
+});

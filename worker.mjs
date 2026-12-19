@@ -5,6 +5,8 @@ import { readDeclaration, readHistory } from './history-store.mjs';
 import { collectMarket, readMarket } from './feed-store.mjs';
 import { peaResults } from './pea.mjs';
 import { getFunds } from './funds.mjs';
+import { hostedTools } from './hosted-tools.mjs';
+import { companyMarketResponse } from './quote-bridge.mjs';
 
 const page = /* PAGE_HTML */;
 const assets = /* PAGE_ASSETS */;
@@ -41,6 +43,9 @@ export default {
       return Response.json(result, { headers: { ...jsonHeaders, 'Cache-Control': 'no-store' }, status: result.sources.some(source => !source.error) ? 200 : 503 });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+    if (pathname === '/api/company-market') return companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN);
+    const tools = await hostedTools(request, env);
+    if (tools) return tools;
     if (pathname.startsWith('/declaration/')) return declarationPreview(request, env.DB, page, previewAsset);
     if (pathname === previewAsset) {
       return new Response(request.method === 'HEAD' ? null : previewImage, {

@@ -1,5 +1,6 @@
 import { validIsin } from './isin.mjs';
 import { recentPeaReference } from './pea-reference.mjs';
+import { tradingViewSymbol } from './tradingview-symbol.mjs';
 
 const $ = id => document.getElementById(id);
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -120,6 +121,26 @@ function showMarket(identity, data) {
   return true;
 }
 
+function showTradingView(identity) {
+  const symbol = tradingViewSymbol(identity);
+  if (!symbol) return false;
+  const wrapper = node('div', '', 'tradingview-widget-container');
+  const chart = node('div', '', 'tradingview-widget-container__widget');
+  const script = document.createElement('script');
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+  script.async = true;
+  script.textContent = JSON.stringify({ autosize: true, symbol, interval: 'D', timezone: 'Etc/UTC', theme: 'light',
+    style: '1', locale: 'fr', allow_symbol_change: false, hide_top_toolbar: true, save_image: false });
+  const link = sourceLink('Ouvrir ' + symbol + ' sur TradingView',
+    'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(symbol));
+  const note = node('p', 'Graphique TradingView · cours éventuellement différés · ', 'view-note');
+  note.append(link);
+  wrapper.append(chart, script);
+  replaceContents($('company-market-content'), wrapper, note);
+  $('company-market-status').textContent = 'Graphique de cotation externe pour ce titre vérifié.';
+  return true;
+}
+
 export function renderPeaEvidence(target, result) {
   const messages = { eligible: 'Éligible au PEA', ineligible: 'Non éligible au PEA' };
   const message = messages[result?.status];
@@ -153,8 +174,8 @@ function refreshMarket(state, query) {
     state.marketUntil = Date.now() + fiveMinutes;
   }).catch(() => {
     if (current !== state) return;
-    $('company-market-status').textContent = state.hasMarket
-      ? 'Actualisation indisponible. Dernière série reçue affichée.' : 'Service de cotation indisponible.';
+    if (!state.hasMarket && !showTradingView(state.identity)) $('company-market-status').textContent = 'Service de cotation indisponible.';
+    else if (state.hasMarket) $('company-market-status').textContent = 'Actualisation indisponible. Dernière série reçue affichée.';
     state.marketUntil = Date.now() + 30_000;
   });
 }
