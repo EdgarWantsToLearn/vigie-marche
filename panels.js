@@ -10,6 +10,7 @@ import { catalogCompanyInstrument, companyDisclosureIsin, companyInstrument, res
 import { renderCompanyMarket } from './company-market-panel.js';
 import { renderPublicationImpact } from './event-impact-panel.js';
 import { filterCompanyRows, matchesCompanySearch } from './company-filter.mjs';
+import { companyBrief } from './company-brief.mjs';
 import { jumpToCompanySection } from './company-navigation.mjs';
 
 const $ = id => document.getElementById(id);
@@ -137,6 +138,10 @@ export function createPanels({ getRows, tableRow, formatCurrency, refresh }) {
       : buyers > 1
       ? buyers + ' déclarants différents ont signalé un achat dans un même intervalle de 7 jours, selon les dates d’exécution.'
       : 'Les achats et ventes des dirigeants sont comptés ci-dessus. Les autres opérations restent visibles dans le tableau.';
+    const brief = companyBrief(rows, $('company-kind').value, days, issuer);
+    $('company-brief-summary').textContent = brief.summary;
+    $('company-brief-context').textContent = brief.context;
+    $('company-brief-reading').textContent = brief.reading;
     const body = $('company-rows');
     const visible = filtered.slice(0, companyLimit);
     $('company-count').textContent = visible.length + ' / ' + filtered.length + ' opérations';
