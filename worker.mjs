@@ -7,6 +7,8 @@ import { peaResults } from './pea.mjs';
 import { getFunds } from './funds.mjs';
 import { hostedTools } from './hosted-tools.mjs';
 import { companyMarketResponse } from './quote-bridge.mjs';
+import { marketResponseWithCache } from './market-cache.mjs';
+import { listedNasdaqShare, resolveInstrument } from './instrument-identity.mjs';
 
 const page = /* PAGE_HTML */;
 const assets = /* PAGE_ASSETS */;
@@ -43,7 +45,18 @@ export default {
       return Response.json(result, { headers: { ...jsonHeaders, 'Cache-Control': 'no-store' }, status: result.sources.some(source => !source.error) ? 200 : 503 });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-    if (pathname === '/api/company-market') return companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN);
+    if (pathname === '/api/company-market') {
+      const instrument = searchParams.size === 1 ? resolveInstrument({ isin: searchParams.get('isin') }).instrument
+        : searchParams.size === 2 ? listedNasdaqShare(searchParams.get('cik'), searchParams.get('ticker')) : null;
+      if (!instrument) return companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN);
+      return marketResponseWithCache(env.DB, 'quote:' + instrument.yahooSymbol, instrument.yahooSymbol,
+        () => companyMarketResponse(request, env.MARKET_API_URL, fetch, env.MARKET_API_TOKEN));
+    }
+    if (pathname === '/api/tools/history' && searchParams.size === 3 && searchParams.get('period') === '6mo' &&
+        searchParams.get('interval') === '1d' && ['SPY', '^FCHI'].includes(searchParams.get('symbol'))) {
+      return marketResponseWithCache(env.DB, 'benchmark:' + searchParams.get('symbol'), searchParams.get('symbol'),
+        () => hostedTools(request, env));
+    }
     const tools = await hostedTools(request, env);
     if (tools) return tools;
     if (pathname.startsWith('/declaration/')) return declarationPreview(request, env.DB, page, previewAsset);

@@ -112,6 +112,7 @@ function showMarket(identity, data) {
   const title = node('p', basis + ' · ' + price(last.value, data.currency), 'company-market-price');
   const context = node('p', [data.symbol, 'Séance du ' + session,
     data.currency ? 'Devise ' + data.currency : 'Devise non indiquée',
+    data.cache_status === 'saved' ? 'Dernière série enregistrée, actualisation momentanément indisponible' : '',
     Number.isFinite(receipt) ? 'Données reçues le ' + receiptFormat.format(receipt) + ' (heure locale)' : '',
   ].filter(Boolean).join(' · '), 'view-note');
   const footer = node('p', 'Données éventuellement différées · ', 'view-note');

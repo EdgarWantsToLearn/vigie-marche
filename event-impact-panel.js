@@ -61,7 +61,8 @@ export async function renderPublicationImpact(identity, filings, market) {
       }
       body.append(row);
     }
-    status.textContent = 'Rendement du titre et écart au ' + benchmarkName + ' en points après 1, 5 et 20 séances. Départ : première clôture après la publication. Cours ajustés Yahoo Finance, éventuellement différés.';
+    status.textContent = 'Rendement du titre et écart au ' + benchmarkName + ' en points après 1, 5 et 20 séances. Départ : première clôture après la publication. Cours ajustés Yahoo Finance, éventuellement différés.' +
+      (stock.cache_status === 'saved' || benchmark.cache_status === 'saved' ? ' Dernières séries enregistrées : les séances récentes peuvent manquer.' : '');
   } catch {
     if (!signal.aborted) status.textContent = 'Calcul indisponible : les cours du titre ou de l’indice n’ont pas pu être vérifiés.';
   }
