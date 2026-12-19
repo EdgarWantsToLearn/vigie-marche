@@ -2,6 +2,7 @@ import { amount, isLeadershipTrade, normalize, rankParticipants } from './analys
 import { executionDateAtypical, mergeDisclosures, publishedWithin, withoutReplacedDuplicates } from './history.mjs';
 import { recordBetaEvent, startBetaMetrics } from './beta-client.js';
 import { declarationFromHash, declarationFromSharePath, declarationPath, declarationShareUrl, declaredPlans } from './declaration.mjs';
+import { declarationBrief } from './declaration-brief.mjs';
 import { loadPeaEvidence, renderPeaEvidence } from './company-market-panel.js';
 import { validIsin } from './isin.mjs';
 import { companyFromHash, companyPath, createPanels } from './panels.js';
@@ -197,6 +198,17 @@ function renderDeclaration(reference, rows) {
   plans.replaceChildren(...declaredPlans(row).map(plan => node('span', plan, 'plan-label')));
   plans.hidden = isFiling || !plans.childElementCount;
   $('declaration-company').href = companyPath(reference.market, row.issuer, isFiling ? null : row.isin);
+  const brief = declarationBrief({ ...row, market: reference.market }, getHistoryRows(reference.market).concat(rows));
+  updateText('declaration-brief-summary', brief.summary);
+  updateText('declaration-brief-context', brief.context);
+  updateText('declaration-brief-reading', brief.reading);
+  updateText('declaration-brief-quality', brief.quality);
+  $('declaration-brief').hidden = isFiling || row.code === 'notice';
+  $('declaration-brief-impact').href = companyPath(reference.market, row.issuer, row.isin);
+  $('declaration-brief-impact').hidden = brief.identityStatus !== 'usable';
+  updateText('declaration-brief-impact-status', brief.identityStatus === 'usable'
+    ? 'La fiche société calcule les rendements seulement si les cours du titre et de l’indice sont disponibles.'
+    : 'Vigie Marché ne dispose pas encore d’une cotation vérifiée pour ce titre ; aucun rendement n’est calculé ici.');
   panels.setDeclarationCompany({ market: reference.market, issuer: row.issuer });
   renderDeclarationPea(row, isFiling);
   const link = $('declaration-source');
@@ -435,6 +447,7 @@ function refreshVisibleViews(feedChanged = false) {
   if (!$('analyse').hidden) renderWhenUnfocused('#analysis-buy, #analysis-sale', renderAnalysis);
   if (!$('idees').hidden) renderWhenUnfocused('#ideas-overview, #ideas-candidates', updateIdeas);
   if (!$('accueil').hidden) renderWhenUnfocused('#home-results, #home-more', updateHome);
+  if (!$('declaration').hidden) showDeclaration();
   renderWhenUnfocused('#company-rows, #company-more, #watch-results, #watch-alerts, #watch-read', panels.render);
 }
 
@@ -521,7 +534,7 @@ function showView(focusHeading = false) {
     updateText('declaration-back', target.label);
     showDeclaration();
   }
-  if (home || analysis || ideas || watch || company || panels.hasWatches()) refreshHistory();
+  if (home || analysis || ideas || watch || company || declaration || panels.hasWatches()) refreshHistory();
   if (home) updateHome();
   if (analysis) renderAnalysis();
   if (ideas) updateIdeas();

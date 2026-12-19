@@ -138,6 +138,16 @@
   <section id="declaration" aria-labelledby="declaration-title" hidden>
     <a class="view-back" id="declaration-back" href="#transactions">Retour aux déclarations</a>
     <div class="view-heading"><h1 id="declaration-title" tabindex="-1">Déclaration</h1></div>
+    <details class="sheet-guide">
+      <summary>Que faire sur cette fiche déclaration ?</summary>
+      <ul>
+        <li><strong>Comprendre l’opération :</strong> lire le déclarant, son rôle, le montant estimé et les dates d’exécution et de publication.</li>
+        <li><strong>Évaluer le contexte :</strong> « Signal ou bruit ? » rassemble les opérations proches et les limites des données lorsqu’une opération précise est disponible.</li>
+        <li><strong>Vérifier la source :</strong> ouvrir le dépôt officiel AMF ou SEC pour contrôler les informations.</li>
+        <li><strong>Suivre et partager :</strong> ajouter la société à Mon suivi ou copier un lien direct vers cette déclaration.</li>
+        <li><strong>Approfondir :</strong> ouvrir la fiche société pour ses autres opérations, sa cotation et les rendements après publication, lorsque les données sont vérifiées. L’éligibilité PEA apparaît si un ISIN permet sa vérification.</li>
+      </ul>
+    </details>
     <div class="declaration-actions" id="declaration-actions" role="group" aria-label="Actions de la déclaration" hidden>
       <button class="button primary-button" id="declaration-follow" type="button" hidden>Suivre cette société</button>
       <a class="button" id="declaration-source" target="_blank" rel="noopener noreferrer"></a>
@@ -159,6 +169,19 @@
         <div><dt>Date de publication</dt><dd id="declaration-publication"></dd></div>
       </dl>
       <p class="declaration-plans" id="declaration-plans" hidden></p>
+      <section class="declaration-brief" id="declaration-brief" aria-labelledby="declaration-brief-title" hidden>
+        <h2 id="declaration-brief-title">Signal ou bruit ?</h2>
+        <p id="declaration-brief-summary"></p>
+        <h3>Opérations proches</h3>
+        <p id="declaration-brief-context"></p>
+        <p id="declaration-brief-reading"></p>
+        <h3>Après la publication</h3>
+        <p id="declaration-brief-impact-status"></p>
+        <a id="declaration-brief-impact" class="source">Voir les rendements sur la fiche société</a>
+        <p>Une comparaison historique ne prouve pas l’effet de cette déclaration.</p>
+        <h3>Qualité des données</h3>
+        <p id="declaration-brief-quality"></p>
+      </section>
       <section class="declaration-pea" id="declaration-pea" aria-labelledby="declaration-pea-title" hidden>
         <h2 id="declaration-pea-title">Éligibilité au PEA</h2>
         <p class="view-note">ISIN <strong id="declaration-isin"></strong></p>
@@ -171,6 +194,16 @@
   <section id="societe" aria-labelledby="company-title" hidden>
     <a class="view-back" id="company-back" href="#transactions">Retour aux transactions</a>
     <div class="view-heading"><h1 id="company-title" tabindex="-1"></h1><button class="button primary-button" id="company-follow" type="button"></button></div>
+    <details class="sheet-guide">
+      <summary>Que faire sur cette fiche société ?</summary>
+      <ul>
+        <li><strong>Suivre la société :</strong> utiliser le bouton en haut de page pour la retrouver dans Mon suivi.</li>
+        <li><strong>Explorer les déclarations :</strong> choisir 7, 30 ou 90 jours et filtrer achats, ventes ou toutes les opérations. Chaque ligne mène à l’opération et au dépôt officiel.</li>
+        <li><strong>Vérifier le PEA :</strong> lire le statut lorsque l’ISIN déclaré permet une vérification.</li>
+        <li><strong>Voir la cotation :</strong> consulter le dernier cours disponible et le graphique si le titre et les données de marché sont vérifiés.</li>
+        <li><strong>Comparer après publication :</strong> examiner les rendements à 1, 5 et 20 séances et l’écart à l’indice lorsque les deux séries de cours sont disponibles. Ce calcul ne prouve pas un effet causal.</li>
+      </ul>
+    </details>
     <nav class="company-jumps" aria-label="Rubriques de la société">
       <button class="button" type="button" data-company-jump="company-market-title">Voir le cours</button>
       <button class="button" type="button" data-company-jump="company-impact-title">Après la publication</button>
