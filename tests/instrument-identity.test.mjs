@@ -15,7 +15,7 @@ test('resolves an AMF ISIN to its verified Paris quotation', () => {
 });
 
 test('returns no symbol for an unlisted identity, a malformed input or a name alone', () => {
-  assert.deepEqual(resolveInstrument({ isin: 'FR0000035305' }), { status: 'unverified' });
+  assert.deepEqual(resolveInstrument({ isin: 'US0378331005' }), { status: 'unverified' });
   assert.deepEqual(resolveInstrument({ isin: 'FR0000130801' }), { status: 'invalid' });
   assert.deepEqual(resolveInstrument({ isin: ['FR0000130809'] }), { status: 'invalid' });
   assert.deepEqual(resolveInstrument(null), { status: 'invalid' });

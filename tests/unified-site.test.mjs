@@ -10,7 +10,8 @@ const request = (path, init) => new Request('http://127.0.0.1:4178' + path, init
 
 test('the site exposes a verified catalogue and forwards only supported analysis routes', async () => {
   const catalog = await (await financeResponse(request('/api/tools/catalog'), 8765)).json();
-  assert.equal(catalog.instruments.length, 17);
+  assert.equal(catalog.instruments.length, 100);
+  assert.equal(catalog.instruments.find(item => item.isin === 'FR001400NQB6')?.yahooSymbol, 'ALCPA.PA');
   const never = () => assert.fail('Unexpected upstream call');
   assert.equal(await financeResponse(request('/api/tools/other'), 8765, never), null);
   assert.equal((await financeResponse(request('/api/tools/report', { method: 'POST' }), 8765, never)).status, 405);

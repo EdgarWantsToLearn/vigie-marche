@@ -51,7 +51,7 @@ test('hosted quote bridge forwards only a verified symbol with private authoriza
 
 test('unknown instruments do not query the market provider', async () => {
   const noFetch = () => assert.fail('Unexpected provider request');
-  assert.equal((await companyMarketResponse(request('isin=FR0000035305'), 8765, noFetch)).status, 404);
+  assert.equal((await companyMarketResponse(request('isin=US0378331005'), 8765, noFetch)).status, 404);
   assert.equal((await companyMarketResponse(request('isin=FR0000130809&symbol=DSY.PA'), 8765, noFetch)).status, 400);
 });
 
@@ -64,4 +64,18 @@ test('hosted quote uses the public series when private market configuration is a
   });
   assert.equal(result.status, 200);
   assert.equal((await result.json()).bars[0].close, 66.5);
+});
+
+test('MACOMPTA.FR filing resolves to its ISIN-matched Paris share and quote', async () => {
+  const filing = { market: 'FR', issuer: 'MACOMPTA.FR', isin: 'FR001400NQB6', isShare: true };
+  const identity = companyInstrument([filing], { market: 'FR', issuer: filing.issuer, isin: filing.isin });
+  assert.equal(identity.yahooSymbol, 'ALCPA.PA');
+  const result = await companyMarketResponse(request('isin=' + filing.isin), 8765, async url => {
+    assert.equal(url.searchParams.get('symbol'), 'ALCPA.PA');
+    return Response.json({ symbol: 'ALCPA.PA', currency: 'EUR', source: 'yahoo_finance',
+      as_of: '2026-12-18T16:00:00Z', fetched_at: '2026-12-19T10:00:00Z',
+      bars: [{ timestamp: '2026-12-18T16:00:00Z', close: 5 }] });
+  });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).symbol, 'ALCPA.PA');
 });

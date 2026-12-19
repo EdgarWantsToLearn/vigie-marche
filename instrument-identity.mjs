@@ -1,6 +1,7 @@
 import { validIsin } from './isin.mjs';
 import { normalize } from './analysis.mjs';
 import { companyTrades } from './history.mjs';
+import frenchCatalog from './french-catalog.json' with { type: 'json' };
 
 const euronext = [
   ['FR0000130809', 'GLE', 'Société Générale'],
@@ -30,6 +31,10 @@ const nasdaq = [
   issuerCik, ticker, name, shareClass, mic: 'XNAS', currency: 'USD', yahooSymbol: ticker,
   source: 'https://www.sec.gov/files/company_tickers_exchange.json',
 }));
+
+const french = [...euronext, ...frenchCatalog.filter(item => !euronext.some(known => known.isin === item.isin))
+  .map(({ isin, ticker, name }) => ({ isin, ticker, name, currency: 'EUR', yahooSymbol: ticker + '.PA',
+    source: 'https://finance.yahoo.com/quote/' + encodeURIComponent(ticker + '.PA') + '/', verifiedOn: '2026-12-19', }))];
 
 const verifiedOn = '2026-12-05';
 const normalizedCode = value => typeof value === 'string' ? value.trim().toUpperCase() : value;
@@ -62,16 +67,16 @@ export function resolveInstrument(input = {}) {
   }
 
   const cik = issuerCik ? String(issuerCik).padStart(10, '0') : null;
-  const instrument = isin ? euronext.find(item => item.isin === isin) : nasdaq.find(item => item.ticker === ticker);
+  const instrument = isin ? french.find(item => item.isin === isin) : nasdaq.find(item => item.ticker === ticker);
   if (!instrument) return { status: 'unverified' };
   if ((cik && instrument.issuerCik !== cik) || (ticker && instrument.ticker !== ticker) ||
-      (mic && instrument.mic !== mic) || (currency && instrument.currency !== currency) ||
+      (mic && instrument.mic && instrument.mic !== mic) || (currency && instrument.currency !== currency) ||
       (!isin && !isMatchingShare(security, instrument.shareClass))) return { status: 'conflict' };
 
   const { shareClass, ...identity } = instrument;
   return {
     status: 'verified',
-    instrument: { ...identity, verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' },
+    instrument: { ...identity, verifiedOn: identity.verifiedOn ?? verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' },
   };
 }
 
@@ -100,17 +105,17 @@ export function companyInstrument(rows, company) {
 }
 
 export function instrumentCatalog() {
-  return [...euronext, ...nasdaq].map(({ shareClass, ...item }) => ({ ...item, verifiedOn }));
+  return [...french, ...nasdaq].map(({ shareClass, ...item }) => ({ ...item, verifiedOn: item.verifiedOn ?? verifiedOn }));
 }
 
 export function catalogCompanyInstrument(company) {
   if (!company || !['FR', 'US'].includes(company.market) || typeof company.issuer !== 'string') return null;
   const instrument = company.market === 'FR'
-    ? euronext.find(item => item.isin === company.isin)
+    ? french.find(item => item.isin === company.isin)
     : nasdaq.find(item => item.ticker === company.ticker);
   if (!instrument || normalize(instrument.name) !== normalize(company.issuer)) return null;
   const { shareClass, ...identity } = instrument;
-  return { ...identity, verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' };
+  return { ...identity, verifiedOn: identity.verifiedOn ?? verifiedOn, quoteSource: 'https://finance.yahoo.com/quote/' + instrument.yahooSymbol + '/' };
 }
 
 export function listedNasdaqShare(issuerCik, ticker) {

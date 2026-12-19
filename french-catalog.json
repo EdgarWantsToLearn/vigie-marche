@@ -1,0 +1,472 @@
+[
+  {
+    "isin": "FR0000031775",
+    "ticker": "VCT",
+    "name": "VICAT S.A."
+  },
+  {
+    "isin": "FR0000035305",
+    "ticker": "ALTRA",
+    "name": "TRACTIAL"
+  },
+  {
+    "isin": "FR0000038465",
+    "ticker": "ALPAS",
+    "name": "PASSAT"
+  },
+  {
+    "isin": "FR0000039299",
+    "ticker": "BOL",
+    "name": "BOLLORE SE"
+  },
+  {
+    "isin": "FR0000039620",
+    "ticker": "MRN",
+    "name": "MERSEN"
+  },
+  {
+    "isin": "FR0000044448",
+    "ticker": "NEX",
+    "name": "NEXANS"
+  },
+  {
+    "isin": "FR0000052292",
+    "ticker": "RMS",
+    "name": "HERMES INTERNATIONAL"
+  },
+  {
+    "isin": "FR0000053225",
+    "ticker": "MMT",
+    "name": "METROPOLE TELEVISION"
+  },
+  {
+    "isin": "FR0000054470",
+    "ticker": "UBI",
+    "name": "UBISOFT ENTERTAINMENT"
+  },
+  {
+    "isin": "FR0000061459",
+    "ticker": "ALPER",
+    "name": "GERARD PERRIER INDUSTRIE"
+  },
+  {
+    "isin": "FR0000062234",
+    "ticker": "ODET",
+    "name": "COMPAGNIE DE L'ODET"
+  },
+  {
+    "isin": "FR0000063935",
+    "ticker": "BON",
+    "name": "BONDUELLE"
+  },
+  {
+    "isin": "FR0000064578",
+    "ticker": "COV",
+    "name": "COVIVIO"
+  },
+  {
+    "isin": "FR0000065484",
+    "ticker": "LSS",
+    "name": "LECTRA SA"
+  },
+  {
+    "isin": "FR0000066672",
+    "ticker": "GLO",
+    "name": "GL EVENTS"
+  },
+  {
+    "isin": "FR0000066722",
+    "ticker": "GUI",
+    "name": "GUILLEMOT CORPORATION"
+  },
+  {
+    "isin": "FR0000066755",
+    "ticker": "PIG",
+    "name": "HAULOTTE GROUP"
+  },
+  {
+    "isin": "FR0000071797",
+    "ticker": "INF",
+    "name": "INFOTEL"
+  },
+  {
+    "isin": "FR0000072597",
+    "ticker": "ALITL",
+    "name": "IT LINK"
+  },
+  {
+    "isin": "FR0000073041",
+    "ticker": "VAC",
+    "name": "PIERRE ET VACANCES"
+  },
+  {
+    "isin": "FR0000073272",
+    "ticker": "SAF",
+    "name": "SAFRAN"
+  },
+  {
+    "isin": "FR0000074783",
+    "ticker": "PRC",
+    "name": "ARTMARKET.COM"
+  },
+  {
+    "isin": "FR0000079147",
+    "ticker": "ALU10",
+    "name": "U 10 CORP"
+  },
+  {
+    "isin": "FR0000120073",
+    "ticker": "AI",
+    "name": "L'AIR LIQUIDE"
+  },
+  {
+    "isin": "FR0000120271",
+    "ticker": "TTE",
+    "name": "TOTALENERGIES SE"
+  },
+  {
+    "isin": "FR0000120404",
+    "ticker": "AC",
+    "name": "ACCOR"
+  },
+  {
+    "isin": "FR0000120503",
+    "ticker": "EN",
+    "name": "BOUYGUES"
+  },
+  {
+    "isin": "FR0000120578",
+    "ticker": "SAN",
+    "name": "SANOFI"
+  },
+  {
+    "isin": "FR0000120628",
+    "ticker": "CS",
+    "name": "AXA"
+  },
+  {
+    "isin": "FR0000120669",
+    "ticker": "NAE",
+    "name": "NORTH ATLANTIC ENERGIES"
+  },
+  {
+    "isin": "FR0000121204",
+    "ticker": "MF",
+    "name": "WENDEL"
+  },
+  {
+    "isin": "FR0000121667",
+    "ticker": "EL",
+    "name": "ESSILORLUXOTTICA"
+  },
+  {
+    "isin": "FR0000121709",
+    "ticker": "SK",
+    "name": "SEB S.A."
+  },
+  {
+    "isin": "FR0000124141",
+    "ticker": "VIE",
+    "name": "VEOLIA ENVIRONNEMENT"
+  },
+  {
+    "isin": "FR0000125338",
+    "ticker": "CAP",
+    "name": "CAPGEMINI"
+  },
+  {
+    "isin": "FR0000130577",
+    "ticker": "PUB",
+    "name": "PUBLICIS GROUPE SA"
+  },
+  {
+    "isin": "FR0000130809",
+    "ticker": "GLE",
+    "name": "SOCIETE GENERALE"
+  },
+  {
+    "isin": "FR0000131104",
+    "ticker": "BNP",
+    "name": "BNP PARIBAS"
+  },
+  {
+    "isin": "FR0000131757",
+    "ticker": "ERA",
+    "name": "ERAMET"
+  },
+  {
+    "isin": "FR0000131906",
+    "ticker": "RNO",
+    "name": "RENAULT"
+  },
+  {
+    "isin": "FR0000133308",
+    "ticker": "ORA",
+    "name": "ORANGE"
+  },
+  {
+    "isin": "FR0004024222",
+    "ticker": "ITP",
+    "name": "INTERPARFUMS"
+  },
+  {
+    "isin": "FR0004040608",
+    "ticker": "ABCA",
+    "name": "ABC ARBITRAGE"
+  },
+  {
+    "isin": "FR0004045847",
+    "ticker": "ALVDM",
+    "name": "VOYAGEURS DU MONDE"
+  },
+  {
+    "isin": "FR0004056851",
+    "ticker": "VLA",
+    "name": "VALNEVA SE"
+  },
+  {
+    "isin": "FR0004125920",
+    "ticker": "AMUN",
+    "name": "AMUNDI"
+  },
+  {
+    "isin": "FR0004152700",
+    "ticker": "MLODT",
+    "name": "ODIOT HOLDING"
+  },
+  {
+    "isin": "FR0004163111",
+    "ticker": "GNFT",
+    "name": "GENFIT"
+  },
+  {
+    "isin": "FR0004174233",
+    "ticker": "ALBLD",
+    "name": "BILENDI"
+  },
+  {
+    "isin": "FR0004186856",
+    "ticker": "VETO",
+    "name": "VETOQUINOL SA"
+  },
+  {
+    "isin": "FR0004187367",
+    "ticker": "ALFRE",
+    "name": "FREELANCE.COM"
+  },
+  {
+    "isin": "FR0010040865",
+    "ticker": "GFC",
+    "name": "GECINA"
+  },
+  {
+    "isin": "FR0010202606",
+    "ticker": "ALBFR",
+    "name": "SIDETRADE"
+  },
+  {
+    "isin": "FR0010214064",
+    "ticker": "GPE",
+    "name": "GROUPE PIZZORNO ENVIRONNEMENT"
+  },
+  {
+    "isin": "FR0010307819",
+    "ticker": "LR",
+    "name": "LEGRAND"
+  },
+  {
+    "isin": "FR0010313833",
+    "ticker": "AKE",
+    "name": "ARKEMA"
+  },
+  {
+    "isin": "FR0010341032",
+    "ticker": "INEA",
+    "name": "FONCIERE INEA"
+  },
+  {
+    "isin": "FR0010386334",
+    "ticker": "CLARI",
+    "name": "CLARIANE SE"
+  },
+  {
+    "isin": "FR0010411983",
+    "ticker": "SCR",
+    "name": "SCOR SE"
+  },
+  {
+    "isin": "FR0010528059",
+    "ticker": "ALSTW",
+    "name": "STREAMWIDE"
+  },
+  {
+    "isin": "FR0010654087",
+    "ticker": "ALTXC",
+    "name": "TXCOM"
+  },
+  {
+    "isin": "FR0010667147",
+    "ticker": "COFA",
+    "name": "COFACE SA"
+  },
+  {
+    "isin": "FR0010908533",
+    "ticker": "EDEN",
+    "name": "EDENRED"
+  },
+  {
+    "isin": "FR0010929125",
+    "ticker": "IDL",
+    "name": "ID LOGISTICS GROUP"
+  },
+  {
+    "isin": "FR0011027135",
+    "ticker": "PAT",
+    "name": "PATRIMOINE ET COMMERCE"
+  },
+  {
+    "isin": "FR0011033083",
+    "ticker": "ALMOU",
+    "name": "MOULINVEST"
+  },
+  {
+    "isin": "FR0011341205",
+    "ticker": "NANO",
+    "name": "NANOBIOTIX"
+  },
+  {
+    "isin": "FR0011365907",
+    "ticker": "ALBOA",
+    "name": "BOA CONCEPT"
+  },
+  {
+    "isin": "FR0011532225",
+    "ticker": "ALVGO",
+    "name": "VOGO"
+  },
+  {
+    "isin": "FR0011950732",
+    "ticker": "ELIOR",
+    "name": "ELIOR GROUP"
+  },
+  {
+    "isin": "FR0012333284",
+    "ticker": "ABVX",
+    "name": "ABIVAX"
+  },
+  {
+    "isin": "FR0013230612",
+    "ticker": "TKO",
+    "name": "TIKEHAU CAPITAL"
+  },
+  {
+    "isin": "FR0013230950",
+    "ticker": "ALTAI",
+    "name": "LIGHTON"
+  },
+  {
+    "isin": "FR0013326246",
+    "ticker": "URW",
+    "name": "UNIBAIL-RODAMCO-WESTFIELD SE"
+  },
+  {
+    "isin": "FR0013333077",
+    "ticker": "CVX",
+    "name": "CARVOLIX"
+  },
+  {
+    "isin": "FR0013344173",
+    "ticker": "RBO",
+    "name": "ROCHE BOBOIS SA"
+  },
+  {
+    "isin": "FR0013357621",
+    "ticker": "WAVE",
+    "name": "WAVESTONE"
+  },
+  {
+    "isin": "FR0013374667",
+    "ticker": "ALKKO",
+    "name": "KKO INTERNATIONAL SA"
+  },
+  {
+    "isin": "FR0013481835",
+    "ticker": "ALKLH",
+    "name": "KLEA HOLDING"
+  },
+  {
+    "isin": "FR0014003TT8",
+    "ticker": "DSY",
+    "name": "DASSAULT SYSTEMES"
+  },
+  {
+    "isin": "FR0014003V77",
+    "ticker": "ALAIR",
+    "name": "GROUPE AIRWELL"
+  },
+  {
+    "isin": "FR0014005AC9",
+    "ticker": "ALAFY",
+    "name": "AFYREN"
+  },
+  {
+    "isin": "FR0014005HJ9",
+    "ticker": "OVH",
+    "name": "OVH GROUPE"
+  },
+  {
+    "isin": "FR001400A3Q3",
+    "ticker": "ALICA",
+    "name": "ICAPE HOLDING"
+  },
+  {
+    "isin": "FR001400AYG6",
+    "ticker": "DEEZR",
+    "name": "DEEZER SA"
+  },
+  {
+    "isin": "FR001400H3A0",
+    "ticker": "ALMCE",
+    "name": "MON COURTIER ENERGIE GROUPE"
+  },
+  {
+    "isin": "FR001400NLM4",
+    "ticker": "EMEIS",
+    "name": "EMEIS"
+  },
+  {
+    "isin": "FR001400NQB6",
+    "ticker": "ALCPA",
+    "name": "MACOMPTA.FR"
+  },
+  {
+    "isin": "FR001400Q9V2",
+    "ticker": "EXENS",
+    "name": "EXOSENS"
+  },
+  {
+    "isin": "FR001400SF56",
+    "ticker": "LOUP",
+    "name": "LDC"
+  },
+  {
+    "isin": "FR001400TL40",
+    "ticker": "ALHG",
+    "name": "LOUIS HACHETTE GROUP S.A."
+  },
+  {
+    "isin": "FR001400U4P9",
+    "ticker": "ALODY",
+    "name": "ODYSSEE TECHNOLOGIES"
+  },
+  {
+    "isin": "FR001400WXE7",
+    "ticker": "ALPG",
+    "name": "PREATONI GROUP"
+  },
+  {
+    "isin": "GB00BNKGZC51",
+    "ticker": "ALAMA",
+    "name": "AMA CORPORATION PLC"
+  }
+]
